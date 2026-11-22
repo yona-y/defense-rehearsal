@@ -1,0 +1,20 @@
+node_modules/
+.next/
+out/
+build/
+dist/
+
+.env
+.env*.local
+app/.env.local
+
+.claude/settings.local.json
+
+04-evals/runs/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# 访谈录音与原始素材，体积大且含他人隐私，不进仓库
+06-assets/audio/
