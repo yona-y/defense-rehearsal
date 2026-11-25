@@ -10,7 +10,7 @@
 | 用途 | 走哪条路 | 配在哪 |
 |---|---|---|
 | **写代码**（Claude Code 读写仓库） | Anthropic 协议端点，国产厂商兼容 | `.claude/settings.local.json` |
-| **产品运行时**（app 里那四步流程调模型） | OpenAI 兼容接口（DeepSeek / 通义 / GLM 都行） | `app/.env.local` |
+| **产品运行时**（app 里那四步流程调模型） | OpenAI 兼容接口 · 原生多模态（Qwen-VL-Max / GLM-4.5V，支持贴图） | `app/.env.local` |
 | **评测判官**（D18 打分） | 复用产品模型即可，可单独指定更强的一档 | `app/.env.local` 的 `JUDGE_MODEL_NAME` |
 
 必须分开的原因：D18 的指标只能在「提示词版本」变化时动。写代码的模型和跑产品的模型混在一起，指标一变你就说不清是谁带来的。
