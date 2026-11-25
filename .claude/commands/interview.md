@@ -8,7 +8,7 @@ allowed-tools: Read, Write, Edit, Glob
 
 ## 步骤
 
-1. 读 `02-interview/访谈提纲.md`，确认八问的顺序。
+1. 读 `02-interview/访谈提纲.md`，确认 13 问的顺序。
 2. 通读转写全文。**不要边读边总结**，先把「他说的原话」和「你的理解」分开。
 3. 按六字段建表，写入 `02-interview/raw/NN.md`（NN 用现有最大编号 +1，先 `Glob 02-interview/raw/*.md` 确认）：
 
