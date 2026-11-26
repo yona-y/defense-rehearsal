@@ -11,10 +11,10 @@ interface Props {
   onBack: () => void;
 }
 
-const RISK_COLOR: Record<string, string> = {
-  高: "bg-red-50 text-red-600",
-  中: "bg-amber-50 text-amber-600",
-  低: "bg-green-50 text-green-600",
+const RISK_STYLE: Record<string, { pill: string; edge: string }> = {
+  高: { pill: "bg-accent text-paper-100", edge: "border-l-accent" },
+  中: { pill: "bg-accent/60 text-ink-900", edge: "border-l-accent/60" },
+  低: { pill: "bg-accent/25 text-ink-900", edge: "border-l-accent/25" },
 };
 
 export default function BlocksStep({ blocks, loading, error, onConfirm, onBack }: Props) {
@@ -34,53 +34,66 @@ export default function BlocksStep({ blocks, loading, error, onConfirm, onBack }
   const chosen = blocks.filter((_, i) => selected.has(i));
 
   return (
-    <div className="space-y-5">
-      <header>
-        <h2 className="text-xl font-bold">这些是可能被追问的点</h2>
-        <p className="mt-1 text-sm text-gray-500">勾选你想练的块（可以只练一块），默认全选。</p>
+    <div className="animate-rise">
+      <header className="mb-7">
+        <h2 className="font-serif-cn text-[1.6rem] leading-tight tracking-[0.01em] text-ink-900">
+          这些是可能被追问的点
+        </h2>
+        <p className="mt-2.5 text-[15px] text-ink-700">
+          勾选你想练的，可以只练一块。颜色越深，越可能被问住。
+        </p>
       </header>
 
       <ul className="space-y-3">
-        {blocks.map((b, i) => (
-          <li key={i}>
-            <label
-              className={`flex cursor-pointer gap-3 rounded-lg border p-3 ${
-                selected.has(i) ? "border-blue-400 bg-blue-50/50" : "border-gray-200 bg-white"
-              }`}
-            >
-              <input
-                type="checkbox"
-                checked={selected.has(i)}
-                onChange={() => toggle(i)}
-                className="mt-1"
-              />
-              <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`rounded px-1.5 py-0.5 text-xs font-medium ${
-                      RISK_COLOR[b.risk] || "bg-gray-100 text-gray-600"
-                    }`}
-                  >
-                    {b.risk}
-                  </span>
-                  <span className="font-medium">{b.title}</span>
+        {blocks.map((b, i) => {
+          const style = RISK_STYLE[b.risk] || RISK_STYLE["低"];
+          const isOn = selected.has(i);
+          return (
+            <li key={i}>
+              <label
+                className={`card-paper flex cursor-pointer gap-3.5 border-l-2 p-4 transition-all ${style.edge} ${
+                  isOn
+                    ? "ring-1 ring-ink-900/25"
+                    : "opacity-70 hover:opacity-100"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={isOn}
+                  onChange={() => toggle(i)}
+                  className="focus-ring mt-1 h-4 w-4 shrink-0 accent-ink-900"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`rounded-[2px] px-2 py-px text-[11px] ${style.pill}`}
+                    >
+                      {b.risk}
+                    </span>
+                    <span className="text-[15px] text-ink-900">{b.title}</span>
+                  </div>
+                  <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink-700">{b.why}</p>
                 </div>
-                <p className="mt-1 text-sm text-gray-600">{b.why}</p>
-              </div>
-            </label>
-          </li>
-        ))}
+              </label>
+            </li>
+          );
+        })}
       </ul>
 
       {error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>
+        <p
+          role="alert"
+          className="mt-5 border-l-2 border-accent bg-accent/[0.06] px-3 py-2 text-[13px] text-ink-900"
+        >
+          {error}
+        </p>
       )}
 
-      <div className="flex gap-3">
+      <div className="mt-7 flex gap-3">
         <button
           type="button"
           onClick={onBack}
-          className="rounded-lg border border-gray-300 px-4 py-2 text-sm"
+          className="focus-ring rounded-[8px] border border-line-strong px-4 py-2.5 text-[14px] text-ink-800 transition-colors hover:bg-surface"
         >
           重新录入
         </button>
@@ -88,7 +101,7 @@ export default function BlocksStep({ blocks, loading, error, onConfirm, onBack }
           type="button"
           onClick={() => onConfirm(chosen)}
           disabled={chosen.length === 0 || loading}
-          className="flex-1 rounded-lg bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-50"
+          className="focus-ring flex-1 rounded-[8px] bg-accent px-4 py-2.5 text-[15px] text-paper-100 transition-colors hover:bg-accent-deep disabled:cursor-not-allowed disabled:border disabled:border-line-strong disabled:bg-disabled disabled:text-ash-600"
         >
           开始追问（{chosen.length} 块）
         </button>

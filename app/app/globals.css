@@ -1,1 +1,93 @@
 @import "tailwindcss";
+
+@theme {
+  /* 文字三级：主 / 次 / 弱 */
+  --color-ink-900: #1a1815;
+  --color-ink-800: #1a1815;
+  --color-ink-700: #5c574e;
+  --color-ash-600: #767065;
+
+  /* 线面 */
+  --color-ash-400: #cfc7b8;
+  --color-paper-100: #ffffff;
+  --color-surface: #f2efe9;
+  --color-line-strong: #8c867c;
+  --color-disabled: #e7e3db;
+  --color-track: #cbc5ba;
+
+  /* 全站唯一强调色 */
+  --color-accent: #b4432f;
+  --color-accent-deep: #8f3324;
+
+  --font-serif-cn: "STZhongsong", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  --font-sans-cn: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: var(--color-ink-900);
+    color: #ffffff;
+  }
+}
+
+/* 页面底：中性暖白，无渐变无雾 */
+@utility wash {
+  background-color: var(--color-surface);
+}
+
+/* 纸卡 */
+@utility card-paper {
+  border-radius: 10px;
+  background-color: var(--color-paper-100);
+  border: 1px solid var(--color-ash-400);
+  box-shadow: 0 1px 2px rgba(26, 24, 21, 0.05);
+}
+
+/* 审稿卡：白纸 + 页边一道赭红 */
+@utility card-ink {
+  border-radius: 10px;
+  background-color: var(--color-paper-100);
+  border: 1px solid var(--color-ash-400);
+  border-left: 3px solid var(--color-accent);
+  color: var(--color-ink-900);
+  box-shadow: 0 1px 2px rgba(26, 24, 21, 0.05);
+}
+
+@utility focus-ring {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+
+  &:focus-visible {
+    outline-color: var(--color-ink-900);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@utility animate-rise {
+  animation: rise 260ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

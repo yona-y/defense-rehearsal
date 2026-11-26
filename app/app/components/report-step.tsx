@@ -21,7 +21,9 @@ export default function ReportStep({ report, sessionId, dimensionLabels, onReset
   const [copied, setCopied] = useState(false);
 
   if (!report) {
-    return <p className="text-sm text-gray-500">报告生成中…</p>;
+    return (
+      <p className="text-[15px] text-ink-700">正在整理这一轮的问题…</p>
+    );
   }
   const data = report;
 
@@ -51,34 +53,61 @@ export default function ReportStep({ report, sessionId, dimensionLabels, onReset
   }
 
   return (
-    <div className="space-y-5">
-      <header>
-        <h2 className="text-xl font-bold">报告</h2>
+    <div className="animate-rise">
+      <header className="mb-7">
+        <h2 className="font-serif-cn text-[1.6rem] leading-tight tracking-[0.01em] text-ink-900">
+          这一轮，你被问住的地方
+        </h2>
+        <p className="mt-2.5 text-[15px] text-ink-700">
+          分低的维度不是你的短板，是下一轮最值得补的地方。
+        </p>
       </header>
 
-      <section>
-        <h3 className="mb-2 text-sm font-medium text-gray-600">四维打分</h3>
-        <div className="grid grid-cols-4 gap-2">
-          {DIMS.map((d) => (
-            <div key={d} className="rounded-lg bg-white p-3 text-center">
-              <div className="text-2xl font-bold">{report.scores?.[d] ?? "—"}</div>
-              <div className="text-xs text-gray-500">{dimensionLabels[d] || d}</div>
-            </div>
-          ))}
+      <section className="card-ink p-5 sm:p-6">
+        <div className="grid grid-cols-4 divide-x divide-ash-400">
+          {DIMS.map((d) => {
+            const score = data.scores?.[d];
+            return (
+              <div key={d} className="px-1 text-center first:pl-0 last:pr-0">
+                <div className="font-serif-cn text-[1.75rem] leading-none">
+                  {score ?? "—"}
+                </div>
+                <div className="mt-1.5 whitespace-nowrap text-[10px] text-ink-700 sm:text-[11px]">
+                  {dimensionLabels[d] || d}
+                </div>
+                <div className="mt-2.5 flex justify-center gap-[3px]" aria-hidden="true">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <span
+                      key={i}
+                      className={`h-[3px] w-2 rounded-[2px] ${
+                        typeof score === "number" && i < score
+                          ? "bg-accent"
+                          : "bg-track"
+                      }`}
+                    />
+                  ))}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
 
-      <section>
-        <h3 className="mb-2 text-sm font-medium text-gray-600">漏洞清单</h3>
+      <section className="mt-9">
+        <h3 className="mb-3 text-[13px] text-ink-700">漏洞清单</h3>
         <ul className="space-y-3">
-          {(report.holes || []).map((h, i) => (
-            <li key={i} className="rounded-lg bg-white p-3 text-sm">
-              <span className="mr-2 inline-block rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-600">
-                {dimensionLabels[h.dimension] || h.dimension}
-              </span>
-              <span className="font-medium">{h.hole}</span>
+          {(data.holes || []).map((h, i) => (
+            <li key={i} className="card-paper p-4">
+              <div className="flex flex-wrap items-start gap-2">
+                <span className="rounded-[2px] border border-ash-600/60 px-2 py-px text-[11px] text-ink-700">
+                  {dimensionLabels[h.dimension] || h.dimension}
+                </span>
+                <span className="min-w-0 flex-1 text-[15px] leading-relaxed text-ink-900">
+                  {h.hole}
+                </span>
+              </div>
               {(h.shouldInclude?.length ?? 0) > 0 && (
-                <p className="mt-1 text-gray-600">
+                <p className="mt-2 border-t border-ash-400 pt-2 text-[13.5px] text-ink-700">
                   应含要素：{(h.shouldInclude || []).join("、")}
                 </p>
               )}
@@ -87,33 +116,36 @@ export default function ReportStep({ report, sessionId, dimensionLabels, onReset
         </ul>
       </section>
 
-      <section>
-        <h3 className="mb-2 text-sm font-medium text-gray-600">下一轮建议</h3>
-        <ul className="list-disc pl-5 text-sm">
-          {(report.nextRound || []).map((n, i) => (
-            <li key={i}>{n}</li>
+      <section className="mt-9">
+        <h3 className="mb-3 text-[13px] text-ink-700">下一轮先补</h3>
+        <ol className="space-y-2.5">
+          {(data.nextRound || []).map((n, i) => (
+            <li key={i} className="flex gap-3 text-[15px] leading-relaxed text-ink-800">
+              <span className="font-serif-cn text-ink-700">{i + 1}</span>
+              <span className="min-w-0 flex-1">{n}</span>
+            </li>
           ))}
-        </ul>
+        </ol>
       </section>
 
-      <div className="flex gap-3">
+      <div className="mt-10 flex gap-3">
         <button
           type="button"
           onClick={copy}
-          className="flex-1 rounded-lg bg-blue-600 px-4 py-2 font-medium text-white"
+          className="focus-ring flex-1 rounded-[8px] bg-accent px-4 py-2.5 text-[15px] text-paper-100 transition-colors hover:bg-accent-deep"
         >
-          {copied ? "已复制" : "一键复制全文"}
+          {copied ? "已复制" : "复制这份清单"}
         </button>
         <button
           type="button"
           onClick={onReset}
-          className="rounded-lg border border-gray-300 px-4 py-2 text-sm"
+          className="focus-ring rounded-[8px] border border-line-strong px-4 py-2.5 text-[14px] text-ink-800 transition-colors hover:bg-surface"
         >
           再来一次
         </button>
       </div>
 
-      <p className="text-xs text-gray-400">会话 ID：{sessionId}</p>
+      <p className="mt-8 text-[11px] text-ink-700/85">会话 {sessionId}</p>
     </div>
   );
 }

@@ -21,11 +21,20 @@ const FORM_FIELDS = [
 
 type Mode = "text" | "form" | "image";
 
+const MODES: { id: Mode; label: string }[] = [
+  { id: "text", label: "文字粘贴" },
+  { id: "form", label: "五栏表单" },
+  { id: "image", label: "贴图" },
+];
+
 interface Props {
   loading: boolean;
   error: string;
   onSubmit: (payload: { material: string; image?: string; major: string }) => void;
 }
+
+const FIELD =
+  "w-full rounded-[8px] border border-line-strong bg-white px-3.5 py-2.5 text-[15px] text-ink-900 placeholder:text-ink-700/85 focus-ring";
 
 export default function InputStep({ loading, error, onSubmit }: Props) {
   const [mode, setMode] = useState<Mode>("text");
@@ -67,118 +76,156 @@ export default function InputStep({ loading, error, onSubmit }: Props) {
         : image.length > 0;
 
   return (
-    <div className="space-y-5">
-      <header>
-        <h1 className="text-2xl font-bold">把你的项目材料贴进来</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          AI 会找出老师最可能攻击的点，然后一条一条追问你。
+    <div className="animate-rise">
+      <header className="mb-8">
+        <h1 className="font-serif-cn text-[1.9rem] leading-tight tracking-[0.01em] text-ink-900 sm:text-[2.15rem]">
+          把材料贴进来，我替老师问你
+        </h1>
+        <p className="mt-3 max-w-[34rem] text-[15px] text-ink-700">
+          它会挑出最可能被攻击的地方，一条条追问，最后告诉你答辩前该补哪几处。
         </p>
       </header>
 
-      <div>
-        <label className="mb-1 block text-sm font-medium">专业方向</label>
-        <select
-          value={major}
-          onChange={(e) => setMajor(e.target.value)}
-          className="w-full rounded-lg border border-gray-300 px-3 py-2"
-        >
-          {MAJORS.map((m) => (
-            <option key={m} value={m}>
-              {m}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div className="flex gap-2">
-        {(["text", "form", "image"] as Mode[]).map((m) => (
-          <button
-            key={m}
-            type="button"
-            onClick={() => setMode(m)}
-            className={`rounded-lg px-3 py-1.5 text-sm ${
-              mode === m
-                ? "bg-blue-600 text-white"
-                : "border border-gray-300 bg-white text-gray-700"
-            }`}
-          >
-            {m === "text" ? "文字粘贴" : m === "form" ? "五栏表单" : "贴图"}
-          </button>
-        ))}
-      </div>
-
-      {mode === "text" && (
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <label className="text-sm font-medium">项目材料（300–3000 字）</label>
-            <button
-              type="button"
-              onClick={() => setText(SAMPLE)}
-              className="text-sm text-blue-600 hover:underline"
-            >
-              看示例
-            </button>
-          </div>
-          <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            rows={10}
-            placeholder="粘贴你的项目材料：研究问题、方法、关键数字、结论、个人贡献…"
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-          />
+      <section className="card-paper p-5 sm:p-7">
+        <div className="mb-5">
+          <label htmlFor="major" className="mb-1.5 block text-[13px] text-ink-800">
+            专业方向
+          </label>
+          <select
+            id="major"
+            value={major}
+            onChange={(e) => setMajor(e.target.value)}
+            className={FIELD}          >
+            {MAJORS.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
         </div>
-      )}
 
-      {mode === "form" && (
-        <div className="space-y-3">
-          {FORM_FIELDS.map((f) => (
-            <div key={f.key}>
-              <label className="mb-1 block text-sm font-medium">{f.label}</label>
-              <textarea
-                value={form[f.key] || ""}
-                onChange={(e) => setForm((s) => ({ ...s, [f.key]: e.target.value }))}
-                rows={2}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-              />
+        <div className="mb-5 flex gap-6 border-b border-ash-400" role="tablist">
+          {MODES.map((m) => {
+            const active = mode === m.id;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setMode(m.id)}
+                className={`focus-ring -mb-px border-b-2 pb-2 text-[14px] transition-colors ${
+                  active
+                    ? "border-ink-900 text-ink-900"
+                    : "border-transparent text-ink-700 hover:text-ink-800"
+                }`}
+              >
+                {m.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {mode === "text" && (
+          <div>
+            <div className="mb-1.5 flex items-baseline justify-between">
+              <label htmlFor="material" className="text-[13px] text-ink-800">
+                项目材料
+                <span className="ml-2 font-normal text-ink-700">300–3000 字</span>
+              </label>
+              <button
+                type="button"
+                onClick={() => setText(SAMPLE)}
+                className="focus-ring text-[13px] text-ink-700 underline decoration-ash-600 underline-offset-4 hover:text-ink-800"
+              >
+                看示例
+              </button>
             </div>
-          ))}
-        </div>
-      )}
+            <textarea
+              id="material"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              rows={11}
+              placeholder="研究问题、方法、关键数字、结论、个人贡献……"
+              className={FIELD}
+            />
+          </div>
+        )}
 
-      {mode === "image" && (
-        <div className="space-y-2">
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            onChange={(e) => handleFile(e.target.files?.[0])}
-            className="block text-sm"
-          />
-          {image && (
-            <img src={image} alt="预览" className="max-h-64 rounded-lg border border-gray-200" />
-          )}
-          <textarea
-            value={imageCaption}
-            onChange={(e) => setImageCaption(e.target.value)}
-            rows={3}
-            placeholder="（可选）给这张图补一句说明，比如「这是我们的仿真结果对比图」"
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-          />
-        </div>
-      )}
+        {mode === "form" && (
+          <div className="space-y-4">
+            {FORM_FIELDS.map((f) => (
+              <div key={f.key}>
+                <label
+                  htmlFor={`field-${f.key}`}
+                  className="mb-1.5 block text-[13px] text-ink-800"
+                >
+                  {f.label}
+                </label>
+                <textarea
+                  id={`field-${f.key}`}
+                  value={form[f.key] || ""}
+                  onChange={(e) => setForm((s) => ({ ...s, [f.key]: e.target.value }))}
+                  rows={2}
+                  className={FIELD}
+                />
+              </div>
+            ))}
+          </div>
+        )}
 
-      {error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>
-      )}
+        {mode === "image" && (
+          <div className="space-y-3">
+            <label htmlFor="shot" className="block text-[13px] text-ink-800">
+              截图或照片
+            </label>
+            <input
+              id="shot"
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              onChange={(e) => handleFile(e.target.files?.[0])}
+              className="focus-ring block w-full text-[13px] text-ink-700 file:mr-3 file:rounded-[8px] file:border file:border-line-strong file:bg-surface file:px-3 file:py-1.5 file:text-[13px] file:text-ink-800"
+            />
+            {image && (
+              <img
+                src={image}
+                alt="已选择的截图预览"
+                className="max-h-64 rounded-[8px] border border-ash-400"
+              />
+            )}
+            <textarea
+              id="caption"
+              value={imageCaption}
+              onChange={(e) => setImageCaption(e.target.value)}
+              rows={3}
+              placeholder="（可选）补一句这张图是什么，比如「仿真结果对比图」"
+              className={FIELD}
+            />
+          </div>
+        )}
 
-      <button
-        type="button"
-        onClick={handleSubmit}
-        disabled={loading || !canSubmit}
-        className="w-full rounded-lg bg-blue-600 px-4 py-2.5 font-medium text-white disabled:opacity-50"
-      >
-        {loading ? "切块中…" : "开始切块"}
-      </button>
+        {error && (
+          <p
+            role="alert"
+            className="mt-5 border-l-2 border-accent bg-accent/[0.06] px-3 py-2 text-[13px] text-ink-900"
+          >
+            {error}
+          </p>
+        )}
+
+        <button
+          type="button"
+          onClick={handleSubmit}
+          disabled={loading || !canSubmit}
+          className="focus-ring mt-6 w-full rounded-[8px] bg-accent px-4 py-3 text-[15px] text-paper-100 transition-colors hover:bg-accent-deep disabled:cursor-not-allowed disabled:border disabled:border-line-strong disabled:bg-disabled disabled:text-ash-600"
+        >
+          {loading ? "正在挑可攻击的点…" : "开始切块"}
+        </button>
+        {mode === "text" && (
+          <p className="mt-2 text-[12px] text-ash-600">至少输入 100 字</p>
+        )}
+      </section>
     </div>
   );
 }

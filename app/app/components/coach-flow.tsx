@@ -5,6 +5,7 @@ import InputStep from "./input-step";
 import BlocksStep from "./blocks-step";
 import AskStep from "./ask-step";
 import ReportStep, { type ReportData } from "./report-step";
+import StepRail from "./step-rail";
 import type { Block, TurnInput } from "@/lib/prompt";
 
 type Stage = "input" | "blocks" | "ask" | "report";
@@ -166,11 +167,11 @@ export default function CoachFlow() {
     setError("");
   }, []);
 
+  let content: React.ReactNode;
   if (stage === "input") {
-    return <InputStep loading={loading} error={error} onSubmit={runBlocks} />;
-  }
-  if (stage === "blocks") {
-    return (
+    content = <InputStep loading={loading} error={error} onSubmit={runBlocks} />;
+  } else if (stage === "blocks") {
+    content = (
       <BlocksStep
         blocks={blocks}
         loading={loading}
@@ -179,9 +180,8 @@ export default function CoachFlow() {
         onBack={reset}
       />
     );
-  }
-  if (stage === "ask") {
-    return (
+  } else if (stage === "ask") {
+    content = (
       <AskStep
         question={question}
         history={history}
@@ -191,13 +191,21 @@ export default function CoachFlow() {
         onFinish={handleFinish}
       />
     );
+  } else {
+    content = (
+      <ReportStep
+        report={report}
+        sessionId={sessionId}
+        dimensionLabels={DIMENSION_LABELS}
+        onReset={reset}
+      />
+    );
   }
+
   return (
-    <ReportStep
-      report={report}
-      sessionId={sessionId}
-      dimensionLabels={DIMENSION_LABELS}
-      onReset={reset}
-    />
+    <>
+      <StepRail stage={stage} />
+      {content}
+    </>
   );
 }

@@ -26,6 +26,7 @@ const DIMENSION_LABELS: Record<string, string> = {
 };
 
 const STORAGE_KEY = "defense-coach-draft";
+const MAX_ROUNDS = 6;
 
 export default function AskStep({ question, history, loading, error, onAnswer, onFinish }: Props) {
   const [draft, setDraft] = useState<string>(() =>
@@ -46,72 +47,110 @@ export default function AskStep({ question, history, loading, error, onAnswer, o
   const round = history.length + 1;
 
   return (
-    <div className="space-y-5">
-      <header className="flex items-center justify-between">
-        <h2 className="text-xl font-bold">逐条追问</h2>
-        <span className="text-sm text-gray-500">第 {round} 问 / 最多 6 问</span>
-      </header>
-
-      {question && (
-        <div className="rounded-lg border border-gray-200 bg-white p-4">
-          {question.dimension && (
-            <span className="mb-2 inline-block rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-600">
-              {DIMENSION_LABELS[question.dimension] || question.dimension}
-            </span>
+    <div>
+      <div className="mb-5 flex items-baseline justify-between">
+        <p className="text-[13px] text-ink-700">
+          第 {round} 问
+          {question?.dimension && (
+            <span className="text-ink-700"> · {DIMENSION_LABELS[question.dimension] || question.dimension}</span>
           )}
-          <p className="text-lg font-medium">{question.question}</p>
-          {question.quote && (
-            <p className="mt-2 border-l-2 border-gray-200 pl-2 text-sm text-gray-500">
-              原文：{question.quote}
-            </p>
+        </p>
+        <p className="text-[13px] text-ink-700">最多 {MAX_ROUNDS} 问</p>
+      </div>
+
+      <div className="mb-7 flex gap-1.5" aria-hidden="true">
+        {Array.from({ length: MAX_ROUNDS }).map((_, i) => (
+          <span
+            key={i}
+            className={`h-1 flex-1 rounded-[2px] ${
+              i < history.length
+                ? "bg-ink-900"
+                : i === history.length
+                  ? "bg-ash-600"
+                  : "bg-track"
+            }`}
+          />
+        ))}
+      </div>
+
+      <div className="relative">
+        <div key={round} className="card-ink animate-rise relative p-6 sm:p-7">
+          {question ? (
+            <>
+              <p className="text-[19px] leading-[1.7] text-ink-900">
+                {question.question}
+              </p>
+              {question.quote && (
+                <p className="mt-4 border-l-2 border-accent/35 pl-3 text-[13.5px] text-ink-700">
+                  原文：{question.quote}
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="text-[15px] text-ink-700">老师在想下一个问题…</p>
           )}
         </div>
-      )}
+      </div>
 
-      {loading && <p className="text-sm text-gray-500">思考中…</p>}
+      <div className="card-paper mt-8 p-5">
+        <label htmlFor="answer" className="mb-2 block text-[13px] text-ink-800">
+          你的回答
+        </label>
+        <textarea
+          id="answer"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit();
+          }}
+          rows={4}
+          placeholder="想到哪说到哪，答不上来就写「这块我没想过」——那也是有用的信息。"
+          className="w-full rounded-[8px] border border-line-strong bg-white px-3.5 py-2.5 text-[15px] text-ink-900 placeholder:text-ink-700/85 focus-ring"
+        />
 
-      <textarea
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit();
-        }}
-        rows={4}
-        placeholder="在这里回答…（Ctrl/Cmd+Enter 提交）"
-        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-      />
+        {error && (
+          <p
+            role="alert"
+            className="mt-4 border-l-2 border-accent bg-accent/[0.06] px-3 py-2 text-[13px] text-ink-900"
+          >
+            {error}
+          </p>
+        )}
 
-      {error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>
-      )}
-
-      <div className="flex gap-3">
-        <button
-          type="button"
-          onClick={onFinish}
-          disabled={history.length === 0 || loading}
-          className="rounded-lg border border-gray-300 px-4 py-2 text-sm disabled:opacity-50"
-        >
-          结束并看报告
-        </button>
-        <button
-          type="button"
-          onClick={submit}
-          disabled={!draft.trim() || loading || !question}
-          className="flex-1 rounded-lg bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-50"
-        >
-          提交回答
-        </button>
+        <div className="mt-4 flex gap-3">
+          <button
+            type="button"
+            onClick={onFinish}
+            disabled={history.length === 0 || loading}
+            className="focus-ring rounded-[8px] border border-line-strong px-4 py-2.5 text-[14px] text-ink-800 transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:text-ash-600"
+          >
+            结束并看报告
+          </button>
+          <button
+            type="button"
+            onClick={submit}
+            disabled={!draft.trim() || loading || !question}
+            className="focus-ring flex-1 rounded-[8px] bg-accent px-4 py-2.5 text-[15px] text-paper-100 transition-colors hover:bg-accent-deep disabled:cursor-not-allowed disabled:border disabled:border-line-strong disabled:bg-disabled disabled:text-ash-600"
+          >
+            提交回答
+          </button>
+        </div>
+        <p className="mt-3 text-[12px] text-ink-700/85">Ctrl / Cmd + Enter 提交</p>
       </div>
 
       {history.length > 0 && (
-        <section>
-          <h3 className="mb-2 text-sm font-medium text-gray-600">上一轮问答</h3>
+        <section className="mt-10">
+          <h3 className="mb-3 text-[13px] text-ink-700">已经问过的</h3>
           <ul className="space-y-3">
             {history.map((h, i) => (
-              <li key={i} className="rounded-lg bg-white p-3 text-sm">
-                <p className="font-medium">第 {i + 1} 问：{h.question}</p>
-                <p className="mt-1 text-gray-600">答：{h.answer}</p>
+              <li key={i} className="card-paper p-4">
+                <p className="text-[14px] leading-relaxed text-ink-900">
+                  <span className="mr-2 text-ink-700">{i + 1}</span>
+                  {h.question}
+                </p>
+                <p className="mt-2 border-t border-ash-400 pt-2 text-[13.5px] leading-relaxed text-ink-700">
+                  {h.answer}
+                </p>
               </li>
             ))}
           </ul>
