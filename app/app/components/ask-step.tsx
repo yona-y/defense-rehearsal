@@ -111,7 +111,7 @@ export default function AskStep({ question, history, loading, error, onAnswer, o
         {error && (
           <p
             role="alert"
-            className="mt-4 border-l-2 border-accent bg-accent/[0.06] px-3 py-2 text-[13px] text-ink-900"
+            className="mt-4 border-l-2 border-danger bg-danger-soft px-3 py-2 text-[13px] text-ink-900"
           >
             {error}
           </p>

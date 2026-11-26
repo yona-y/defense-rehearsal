@@ -12,9 +12,9 @@ interface Props {
 }
 
 const RISK_STYLE: Record<string, { pill: string; edge: string }> = {
-  高: { pill: "bg-accent text-paper-100", edge: "border-l-accent" },
-  中: { pill: "bg-accent/60 text-ink-900", edge: "border-l-accent/60" },
-  低: { pill: "bg-accent/25 text-ink-900", edge: "border-l-accent/25" },
+  高: { pill: "bg-risk-high text-accent", edge: "border-l-accent" },
+  中: { pill: "bg-risk-mid text-accent", edge: "border-l-accent/55" },
+  低: { pill: "bg-risk-low text-ink-700", edge: "border-l-accent/25" },
 };
 
 export default function BlocksStep({ blocks, loading, error, onConfirm, onBack }: Props) {
@@ -61,7 +61,7 @@ export default function BlocksStep({ blocks, loading, error, onConfirm, onBack }
                   type="checkbox"
                   checked={isOn}
                   onChange={() => toggle(i)}
-                  className="focus-ring mt-1 h-4 w-4 shrink-0 accent-ink-900"
+                  className="focus-ring mt-1 h-4 w-4 shrink-0 accent-[var(--color-accent)]"
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -83,7 +83,7 @@ export default function BlocksStep({ blocks, loading, error, onConfirm, onBack }
       {error && (
         <p
           role="alert"
-          className="mt-5 border-l-2 border-accent bg-accent/[0.06] px-3 py-2 text-[13px] text-ink-900"
+          className="mt-5 border-l-2 border-danger bg-danger-soft px-3 py-2 text-[13px] text-ink-900"
         >
           {error}
         </p>

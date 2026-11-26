@@ -208,7 +208,7 @@ export default function InputStep({ loading, error, onSubmit }: Props) {
         {error && (
           <p
             role="alert"
-            className="mt-5 border-l-2 border-accent bg-accent/[0.06] px-3 py-2 text-[13px] text-ink-900"
+            className="mt-5 border-l-2 border-danger bg-danger-soft px-3 py-2 text-[13px] text-ink-900"
           >
             {error}
           </p>

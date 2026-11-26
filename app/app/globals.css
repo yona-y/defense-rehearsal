@@ -1,23 +1,30 @@
 @import "tailwindcss";
 
 @theme {
+  /* 主色：低饱和学术蓝 */
+  --color-accent: #33526e;
+  --color-accent-deep: #2b4257;
+
   /* 文字三级：主 / 次 / 弱 */
-  --color-ink-900: #1a1815;
-  --color-ink-800: #1a1815;
-  --color-ink-700: #5c574e;
-  --color-ash-600: #767065;
+  --color-ink-900: #1b2430;
+  --color-ink-800: #1b2430;
+  --color-ink-700: #4a5866;
+  --color-ash-600: #66727f;
 
   /* 线面 */
-  --color-ash-400: #cfc7b8;
+  --color-ash-400: #cfd8e2;
   --color-paper-100: #ffffff;
-  --color-surface: #f2efe9;
-  --color-line-strong: #8c867c;
-  --color-disabled: #e7e3db;
-  --color-track: #cbc5ba;
+  --color-surface: #f5f7f9;
+  --color-line-strong: #7c8c9e;
+  --color-disabled: #e9edf1;
+  --color-track: #c9d4e0;
 
-  /* 全站唯一强调色 */
-  --color-accent: #b4432f;
-  --color-accent-deep: #8f3324;
+  /* 状态色：错误 / 风险三档 */
+  --color-danger: #a33b3b;
+  --color-danger-soft: #fbeeee;
+  --color-risk-high: #d6e2ee;
+  --color-risk-mid: #e7eef5;
+  --color-risk-low: #f3f6f9;
 
   --font-serif-cn: "STZhongsong", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
   --font-sans-cn: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
@@ -30,7 +37,7 @@
   }
 
   ::selection {
-    background-color: var(--color-ink-900);
+    background-color: var(--color-accent);
     color: #ffffff;
   }
 }
