@@ -23,7 +23,7 @@ export default function StepRail({ stage }: { stage: Stage }) {
               }`}
             />
             <span
-              className={`mt-2 block text-[11px] tracking-wide ${
+              className={`mt-2 block text-[13px] tracking-wide ${
                 active ? "font-medium text-ink-900" : "text-ink-800/70"
               }`}
             >

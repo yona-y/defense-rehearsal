@@ -79,10 +79,10 @@ export default function InputStep({ loading, error, onSubmit }: Props) {
     <div className="animate-rise">
       <header className="mb-8">
         <h1 className="font-serif-cn text-[1.9rem] leading-tight tracking-[0.01em] text-ink-900 sm:text-[2.15rem]">
-          把材料贴进来，我替老师问你
+          答辩预演 · 针对你的材料精确追问
         </h1>
-        <p className="mt-3 max-w-[34rem] text-[15px] text-ink-700">
-          它会挑出最可能被攻击的地方，一条条追问，最后告诉你答辩前该补哪几处。
+        <p className="mt-3 max-w-[34rem] text-[17px] text-ink-700">
+          把答不上来，留在预演里。
         </p>
       </header>
 
