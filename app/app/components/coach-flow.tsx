@@ -1,0 +1,203 @@
+"use client";
+
+import { useCallback, useState } from "react";
+import InputStep from "./input-step";
+import BlocksStep from "./blocks-step";
+import AskStep from "./ask-step";
+import ReportStep, { type ReportData } from "./report-step";
+import type { Block, TurnInput } from "@/lib/prompt";
+
+type Stage = "input" | "blocks" | "ask" | "report";
+
+interface Question {
+  question: string;
+  dimension: string;
+  quote: string;
+}
+
+const DIMENSION_LABELS: Record<string, string> = {
+  A_背景: "背景与必要性",
+  B_贡献: "个人贡献",
+  C_口径: "指标与口径",
+  D_归因边界: "归因与边界",
+};
+
+export default function CoachFlow() {
+  const [stage, setStage] = useState<Stage>("input");
+  const [material, setMaterial] = useState("");
+  const [major, setMajor] = useState("");
+  const [image, setImage] = useState("");
+  const [blocks, setBlocks] = useState<Block[]>([]);
+  const [selectedBlocks, setSelectedBlocks] = useState<Block[]>([]);
+  const [history, setHistory] = useState<TurnInput[]>([]);
+  const [question, setQuestion] = useState<Question | null>(null);
+  const [report, setReport] = useState<ReportData | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [sessionId] = useState(() =>
+    typeof crypto !== "undefined" && crypto.randomUUID
+      ? crypto.randomUUID()
+      : Math.random().toString(36).slice(2),
+  );
+
+  const runBlocks = useCallback(
+    async (payload: { material: string; image?: string; major: string }) => {
+      setMaterial(payload.material);
+      setMajor(payload.major);
+      setImage(payload.image || "");
+      setLoading(true);
+      setError("");
+      try {
+        const res = await fetch("/api/blocks", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "切块失败");
+        setBlocks(data.blocks || []);
+        setStage("blocks");
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "切块失败");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [],
+  );
+
+  const runReport = useCallback(async (hist: TurnInput[], mat: string, img: string) => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch("/api/report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ material: mat, image: img, history: hist }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "报告失败");
+      setReport(data);
+      setStage("report");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "报告失败");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const askNext = useCallback(
+    async (hist: TurnInput[], mat: string, img: string, sel: Block[]) => {
+      const round = hist.length + 1;
+      if (round > 6) {
+        await runReport(hist, mat, img);
+        return;
+      }
+      setLoading(true);
+      setError("");
+      try {
+        const res = await fetch("/api/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            material: mat,
+            image: img,
+            blocks: sel,
+            history: hist,
+            round,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "追问失败");
+        if (data.done) {
+          await runReport(hist, mat, img);
+        } else {
+          setQuestion({ question: data.question, dimension: data.dimension, quote: data.quote });
+        }
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "追问失败");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [runReport],
+  );
+
+  const startAsk = useCallback(
+    (sel: Block[]) => {
+      setSelectedBlocks(sel);
+      setHistory([]);
+      setQuestion(null);
+      setStage("ask");
+      void askNext([], material, image, sel);
+    },
+    [material, image, askNext],
+  );
+
+  const handleAnswer = useCallback(
+    (answer: string) => {
+      if (!question) return;
+      const turn: TurnInput = {
+        question: question.question,
+        answer,
+        dimension: question.dimension,
+        quote: question.quote,
+      };
+      const newHist = [...history, turn];
+      setHistory(newHist);
+      setQuestion(null);
+      void askNext(newHist, material, image, selectedBlocks);
+    },
+    [question, history, material, image, selectedBlocks, askNext],
+  );
+
+  const handleFinish = useCallback(() => {
+    if (history.length === 0) return;
+    void runReport(history, material, image);
+  }, [history, material, image, runReport]);
+
+  const reset = useCallback(() => {
+    setStage("input");
+    setBlocks([]);
+    setSelectedBlocks([]);
+    setHistory([]);
+    setQuestion(null);
+    setReport(null);
+    setError("");
+  }, []);
+
+  if (stage === "input") {
+    return <InputStep loading={loading} error={error} onSubmit={runBlocks} />;
+  }
+  if (stage === "blocks") {
+    return (
+      <BlocksStep
+        blocks={blocks}
+        loading={loading}
+        error={error}
+        onConfirm={startAsk}
+        onBack={reset}
+      />
+    );
+  }
+  if (stage === "ask") {
+    return (
+      <AskStep
+        question={question}
+        history={history}
+        loading={loading}
+        error={error}
+        onAnswer={handleAnswer}
+        onFinish={handleFinish}
+      />
+    );
+  }
+  return (
+    <ReportStep
+      report={report}
+      sessionId={sessionId}
+      dimensionLabels={DIMENSION_LABELS}
+      onReset={reset}
+    />
+  );
+}

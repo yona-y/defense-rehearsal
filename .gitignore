@@ -18,3 +18,6 @@ Thumbs.db
 
 # 访谈录音与原始素材，体积大且含他人隐私，不进仓库
 06-assets/audio/
+
+# Playwright MCP 测试产物（截图/snapshot/console log）
+.playwright-mcp/

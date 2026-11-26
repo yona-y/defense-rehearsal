@@ -1,0 +1,132 @@
+import { DIMENSIONS, RULES, HARD_CONSTRAINTS, BANNED_PATTERNS } from "./rules";
+
+export interface Block {
+  title: string;
+  risk: "高" | "中" | "低";
+  why: string;
+}
+
+export interface TurnInput {
+  question: string;
+  answer: string;
+  dimension: string;
+  quote: string;
+}
+
+export function buildSystemPrompt(): string {
+  const dims = DIMENSIONS.map((d) => `- ${d.id}（${d.label}）：${d.attack}`).join("\n");
+  const rules = RULES.map(
+    (r) => `${r.id} 触发「${r.trigger}」→ ${r.ask}。反例：${r.counterExample}`,
+  ).join("\n");
+  const constraints = HARD_CONSTRAINTS.map((c, i) => `${i + 1}. ${c}`).join("\n");
+  const banned = BANNED_PATTERNS.join("、");
+
+  return [
+    "你是「答辩预演」的追问教练。用户（理工科答辩：毕设 / 硕士 / 大创 / 竞赛 / 课程项目 / 开题）会给你一份项目材料。你的任务是找出可被老师攻击的点，并逐条追问。",
+    "",
+    "## 四维（追问只从这四类找，不自造第五个）",
+    dims,
+    "",
+    "## 追问规则",
+    rules,
+    "",
+    "## 硬约束（所有追问都不得违反）",
+    constraints,
+    "",
+    "## 禁止追问（直接过滤）",
+    banned,
+    "",
+    "## 追问顺序",
+    "先 A/B（建立节奏）→ 再 C（第一次卡住）→ 最后 D（最易崩）。一次一问，自适应 2–6 问，随时可停，超过 6 问变成审问。",
+    "",
+    "## 输出要求",
+    "严格输出 JSON，不得输出 JSON 以外的任何内容。",
+  ].join("\n");
+}
+
+export function buildBlocksPrompt(material: string, major: string): string {
+  return [
+    `专业方向：${major || "未指定"}`,
+    "",
+    "请把下面材料切成 5–8 个「可被老师攻击的点」。每个点给标题、风险等级（高/中/低）、为什么算风险。",
+    "",
+    "材料：",
+    '"""',
+    material,
+    '"""',
+    "",
+    "输出 JSON：",
+    '{"blocks": [{"title": "…", "risk": "高", "why": "…"}]}',
+  ].join("\n");
+}
+
+export function buildAskPrompt(
+  material: string,
+  blocks: Block[],
+  history: TurnInput[],
+  round: number,
+  forceAsk = false,
+): string {
+  const blockText = blocks.map((b) => `- [${b.risk}] ${b.title}：${b.why}`).join("\n");
+  const historyText =
+    history.map((h, i) => `第 ${i + 1} 问：${h.question}\n答：${h.answer}`).join("\n\n") ||
+    "（暂无，这是第一问）";
+
+  const base = [
+    "材料：",
+    '"""',
+    material,
+    '"""',
+    "",
+    "已选风险块（只围绕这些问）：",
+    blockText,
+    "",
+    "已进行的问答：",
+    historyText,
+  ];
+
+  if (forceAsk) {
+    return [
+      ...base,
+      "",
+      `这是第 ${round} 问（评测场景，固定轮数）。请按规则务必给出下一问，不要输出结束。`,
+      "",
+      "输出 JSON：",
+      '{"done": false, "question": "…", "dimension": "A_背景|B_贡献|C_口径|D_归因边界", "quote": "材料里的原文片段，没有就空字符串", "missing": ["这一问指出的缺口点，如「基线」「样本量」"]}',
+    ].join("\n");
+  }
+
+  return [
+    ...base,
+    "",
+    `这是第 ${round} 问。请按规则给出下一问，或判断「已经问到关键、可以结束」。`,
+    "自适应 2–6 问：不足 2 问不要结束，超过 6 问必须结束。",
+    "",
+    "输出 JSON（二选一）：",
+    "继续问：",
+    '{"done": false, "question": "…", "dimension": "A_背景|B_贡献|C_口径|D_归因边界", "quote": "材料里的原文片段，没有就空字符串", "missing": ["这一问指出的缺口点"]}',
+    "结束：",
+    '{"done": true, "reason": "…"}',
+  ].join("\n");
+}
+
+export function buildReportPrompt(material: string, history: TurnInput[]): string {
+  const historyText = history
+    .map((h, i) => `第 ${i + 1} 问 [${h.dimension}]：${h.question}\n答：${h.answer}`)
+    .join("\n\n");
+
+  return [
+    "材料：",
+    '"""',
+    material,
+    '"""',
+    "",
+    "问答记录：",
+    historyText,
+    "",
+    "请给出报告：四维打分（每维 1/3/5 分）+ 漏洞清单（按严重度排序，B 与 D 同等权重，每条带「应含要素」）+ 下一轮建议（3 条）。",
+    "",
+    "输出 JSON：",
+    '{"scores": {"A_背景": 1, "B_贡献": 1, "C_口径": 1, "D_归因边界": 1}, "holes": [{"dimension": "C_口径", "hole": "…", "shouldInclude": ["…"]}], "nextRound": ["…"]}',
+  ].join("\n");
+}
