@@ -16,19 +16,13 @@ interface Props {
   error: string;
   onAnswer: (answer: string) => void;
   onFinish: () => void;
+  dimensionLabels: Record<string, string>;
 }
-
-const DIMENSION_LABELS: Record<string, string> = {
-  A_背景: "背景",
-  B_贡献: "贡献",
-  C_口径: "口径",
-  D_归因边界: "归因边界",
-};
 
 const STORAGE_KEY = "defense-coach-draft";
 const MAX_ROUNDS = 6;
 
-export default function AskStep({ question, history, loading, error, onAnswer, onFinish }: Props) {
+export default function AskStep({ question, history, loading, error, onAnswer, onFinish, dimensionLabels }: Props) {
   const [draft, setDraft] = useState<string>(() =>
     typeof window !== "undefined" ? sessionStorage.getItem(STORAGE_KEY) || "" : "",
   );
@@ -52,7 +46,7 @@ export default function AskStep({ question, history, loading, error, onAnswer, o
         <p className="text-[13px] text-ink-700">
           第 {round} 问
           {question?.dimension && (
-            <span className="text-ink-700"> · {DIMENSION_LABELS[question.dimension] || question.dimension}</span>
+            <span className="text-ink-700"> · {dimensionLabels[question.dimension] || question.dimension}</span>
           )}
         </p>
         <p className="text-[13px] text-ink-700">最多 {MAX_ROUNDS} 问</p>
@@ -93,7 +87,7 @@ export default function AskStep({ question, history, loading, error, onAnswer, o
       </div>
 
       <div className="card-paper mt-8 p-5">
-        <label htmlFor="answer" className="mb-2 block text-[13px] text-ink-800">
+        <label htmlFor="answer" className="mb-2 block text-[15px] text-ink-800">
           你的回答
         </label>
         <textarea
@@ -140,7 +134,7 @@ export default function AskStep({ question, history, loading, error, onAnswer, o
 
       {history.length > 0 && (
         <section className="mt-10">
-          <h3 className="mb-3 text-[13px] text-ink-700">已经问过的</h3>
+          <h3 className="mb-3 text-[15px] font-medium text-ink-900">已经问过的</h3>
           <ul className="space-y-3">
             {history.map((h, i) => (
               <li key={i} className="card-paper p-4">

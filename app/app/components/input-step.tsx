@@ -32,7 +32,8 @@ function fileToDataUrl(file: File): Promise<string> {
 }
 
 export default function InputStep({ loading, error, onSubmit }: Props) {
-  const [major, setMajor] = useState("机械");
+  const [major, setMajor] = useState("");
+  const [customMajor, setCustomMajor] = useState("");
   const [text, setText] = useState("");
   const [images, setImages] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
@@ -71,10 +72,12 @@ export default function InputStep({ loading, error, onSubmit }: Props) {
   }
 
   function handleSubmit() {
-    onSubmit({ material: text.trim(), images, major });
+    const finalMajor = major === "其他" ? customMajor.trim() : major;
+    onSubmit({ material: text.trim(), images, major: finalMajor });
   }
 
-  const canSubmit = text.trim().length > 0 || images.length > 0;
+  const majorReady = major !== "" && (major !== "其他" || customMajor.trim() !== "");
+  const canSubmit = (text.trim().length > 0 || images.length > 0) && majorReady;
 
   return (
     <div className="animate-rise">
@@ -94,28 +97,44 @@ export default function InputStep({ loading, error, onSubmit }: Props) {
         onDrop={handleDrop}
       >
         <div className="mb-5">
-          <label htmlFor="major" className="mb-1.5 block text-[13px] text-ink-800">
-            专业方向
+          <label htmlFor="major" className="mb-1.5 block text-[15px] font-medium text-ink-800">
+            材料所属领域
           </label>
+          <p className="text-[12px] text-[#8C867C]">按材料内容选即可，不必与你的专业一致</p>
           <select
             id="major"
             value={major}
-            onChange={(e) => setMajor(e.target.value)}
-            className={FIELD}
+            onChange={(e) => {
+              setMajor(e.target.value);
+              if (e.target.value !== "其他") setCustomMajor("");
+            }}
+            className={`${FIELD} mt-1.5`}
           >
+            <option value="" disabled>
+              请选择
+            </option>
             {MAJORS.map((m) => (
               <option key={m} value={m}>
                 {m}
               </option>
             ))}
           </select>
+          {major === "其他" && (
+            <input
+              type="text"
+              value={customMajor}
+              onChange={(e) => setCustomMajor(e.target.value)}
+              placeholder="请输入材料所属领域"
+              className={`${FIELD} mt-1.5`}
+            />
+          )}
         </div>
 
         <div className="mb-5">
           <div className="mb-1.5 flex items-baseline justify-between">
-            <label htmlFor="material" className="text-[13px] text-ink-800">
+            <label htmlFor="material" className="text-[15px] font-medium text-ink-800">
               项目材料
-              <span className="ml-2 font-normal text-ink-700">粘贴文字，或直接拖图 / 贴截图</span>
+              <span className="ml-2 font-normal text-ink-700">粘贴文字</span>
             </label>
             <button
               type="button"
@@ -137,7 +156,7 @@ export default function InputStep({ loading, error, onSubmit }: Props) {
 
         <div>
           <div className="mb-1.5 flex items-baseline justify-between">
-            <label className="text-[13px] text-ink-800">
+            <label className="text-[15px] font-medium text-ink-800">
               截图 / 照片
               <span className="ml-2 font-normal text-ink-700">可选，最多 {MAX_IMAGES} 张</span>
             </label>
@@ -163,7 +182,7 @@ export default function InputStep({ loading, error, onSubmit }: Props) {
 
           {images.length === 0 ? (
             <div className="rounded-[8px] border border-dashed border-line-strong px-4 py-8 text-center text-[13px] text-ink-700">
-              拖图片到这里，或 Ctrl+V 直接粘贴截图
+              图纸 / 数据表 / PPT 截图 / 公式推导等，或 Ctrl+V 粘贴
             </div>
           ) : (
             <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">

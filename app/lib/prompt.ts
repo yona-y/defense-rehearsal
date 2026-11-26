@@ -50,7 +50,7 @@ export function buildSystemPrompt(): string {
 
 export function buildBlocksPrompt(material: string, major: string): string {
   return [
-    `专业方向：${major || "未指定"}`,
+    `材料所属领域：${major || "未指定"}`,
     "",
     "请把下面材料按五类拆解：研究问题 / 方法 / 关键数字 / 结论 / 个人贡献。",
     "每个块给：type（五类之一）、text（材料原文片段）、risk（高/中/低）、why（为什么这算可被攻击的点）。",

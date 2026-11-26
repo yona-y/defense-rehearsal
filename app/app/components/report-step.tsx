@@ -38,7 +38,7 @@ const DIM_COLOR: Record<string, string> = {
 };
 
 export default function ReportStep({ report, sessionId, dimensionLabels, onReset }: Props) {
-  const [copied, setCopied] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   if (!report) {
     return (
@@ -68,11 +68,32 @@ export default function ReportStep({ report, sessionId, dimensionLabels, onReset
   async function copy() {
     try {
       await navigator.clipboard.writeText(buildText());
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
     } catch {
       // ignore
     }
+  }
+
+  function buildHtml() {
+    const holesHtml = sortedHoles
+      .map((h, i) => {
+        const items = (h.shouldInclude || []).map((x) => `<li>${x}</li>`).join("");
+        return `<h3>${i + 1}. ${dimensionLabels[h.dimension] || h.dimension}</h3><p>${h.hole}</p>${
+          items ? `<p><strong>应含要素：</strong></p><ol>${items}</ol>` : ""
+        }`;
+      })
+      .join("");
+    const nextHtml = (data.nextRound || []).map((n) => `<li>${n}</li>`).join("");
+    return `<html><head><meta charset="utf-8"><style>body{font-family:sans-serif;line-height:1.8;max-width:720px;margin:24px auto}h1{font-size:22px}h2{font-size:18px;margin-top:24px}h3{font-size:15px;margin-top:16px}</style></head><body><h1>答辩预演 · 漏洞清单</h1>${holesHtml}<h2>下一轮建议</h2><ol>${nextHtml}</ol></body></html>`;
+  }
+
+  function exportWord() {
+    const blob = new Blob(["﻿" + buildHtml()], { type: "application/msword" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "答辩预演-漏洞清单.doc";
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   return (
@@ -138,7 +159,7 @@ export default function ReportStep({ report, sessionId, dimensionLabels, onReset
                   <p className="mt-2 text-[15px] leading-relaxed text-ink-900">{h.hole}</p>
                   {(h.shouldInclude?.length ?? 0) > 0 && (
                     <div className="mt-3 border-t border-ash-400 pt-2">
-                      <p className="text-[15px] font-medium text-ink-900">应含要素</p>
+                      <p className="text-[15px] font-medium text-accent">应含要素</p>
                       <ol className="mt-1.5 space-y-1">
                         {(h.shouldInclude || []).map((item, j) => (
                           <li key={j} className="flex gap-2 text-[15px] leading-relaxed text-ink-900">
@@ -169,13 +190,49 @@ export default function ReportStep({ report, sessionId, dimensionLabels, onReset
       </section>
 
       <div className="mt-10 flex gap-3">
-        <button
-          type="button"
-          onClick={copy}
-          className="focus-ring flex-1 rounded-[8px] bg-accent px-4 py-2.5 text-[15px] text-paper-100 transition-colors hover:bg-accent-deep"
-        >
-          {copied ? "已复制" : "复制这份清单"}
-        </button>
+        <div className="relative flex-1">
+          <button
+            type="button"
+            onClick={() => setMenuOpen((v) => !v)}
+            className="focus-ring w-full rounded-[8px] bg-accent px-4 py-2.5 text-[15px] text-paper-100 transition-colors hover:bg-accent-deep"
+          >
+            导出清单
+          </button>
+          {menuOpen && (
+            <div className="absolute left-0 right-0 top-full z-10 mt-1 overflow-hidden rounded-[8px] border border-line-strong bg-white shadow-sm">
+              <button
+                type="button"
+                onClick={() => {
+                  copy();
+                  setMenuOpen(false);
+                }}
+                className="block w-full px-4 py-2.5 text-left text-[14px] text-ink-900 transition-colors hover:bg-surface"
+              >
+                复制文本
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  window.print();
+                  setMenuOpen(false);
+                }}
+                className="block w-full px-4 py-2.5 text-left text-[14px] text-ink-900 transition-colors hover:bg-surface"
+              >
+                导出 PDF
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  exportWord();
+                  setMenuOpen(false);
+                }}
+                className="block w-full px-4 py-2.5 text-left text-[14px] text-ink-900 transition-colors hover:bg-surface"
+              >
+                导出 Word
+              </button>
+            </div>
+          )}
+        </div>
         <button
           type="button"
           onClick={onReset}

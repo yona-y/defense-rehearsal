@@ -7,6 +7,7 @@ import AskStep from "./ask-step";
 import ReportStep, { type ReportData } from "./report-step";
 import StepRail from "./step-rail";
 import type { Block, TurnInput } from "@/lib/prompt";
+import { DIMENSIONS } from "@/lib/rules";
 
 type Stage = "input" | "blocks" | "ask" | "report";
 
@@ -16,12 +17,9 @@ interface Question {
   quote: string;
 }
 
-const DIMENSION_LABELS: Record<string, string> = {
-  A_背景: "背景与必要性",
-  B_贡献: "个人贡献",
-  C_口径: "指标与口径",
-  D_归因边界: "归因与边界",
-};
+const DIMENSION_LABELS: Record<string, string> = Object.fromEntries(
+  DIMENSIONS.map((d) => [d.id, d.label]),
+);
 
 export default function CoachFlow() {
   const [stage, setStage] = useState<Stage>("input");
@@ -189,6 +187,7 @@ export default function CoachFlow() {
         error={error}
         onAnswer={handleAnswer}
         onFinish={handleFinish}
+        dimensionLabels={DIMENSION_LABELS}
       />
     );
   } else {
