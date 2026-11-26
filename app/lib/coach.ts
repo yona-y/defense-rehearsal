@@ -19,11 +19,11 @@ export interface AskResult {
   reason: string;
 }
 
-export async function runBlocks(material: string, major: string, image?: string): Promise<Block[]> {
+export async function runBlocks(material: string, major: string, images?: string[]): Promise<Block[]> {
   const data = await chatJson<{ blocks?: Block[] }>(
     buildSystemPrompt(),
     buildBlocksPrompt(material, major),
-    image,
+    images,
   );
   return Array.isArray(data?.blocks) ? data.blocks.slice(0, 8) : [];
 }
@@ -33,7 +33,7 @@ export async function runAsk(
   blocks: Block[],
   history: TurnInput[],
   round: number,
-  image?: string,
+  images?: string[],
   forceAsk = false,
 ): Promise<AskResult> {
   const data = await chatJson<{
@@ -43,7 +43,7 @@ export async function runAsk(
     quote?: string;
     missing?: string[];
     reason?: string;
-  }>(buildSystemPrompt(), buildAskPrompt(material, blocks, history, round, forceAsk), image);
+  }>(buildSystemPrompt(), buildAskPrompt(material, blocks, history, round, forceAsk), images);
 
   if (data?.done) {
     return { done: true, question: "", dimension: "", quote: "", missing: [], reason: data.reason || "" };
@@ -59,7 +59,7 @@ export async function runAsk(
 export async function runReport(
   material: string,
   history: TurnInput[],
-  image?: string,
+  images?: string[],
 ): Promise<{
   scores: Record<string, number>;
   holes: { dimension: string; hole: string; shouldInclude: string[] }[];
@@ -69,7 +69,7 @@ export async function runReport(
     scores?: Record<string, number>;
     holes?: { dimension: string; hole: string; shouldInclude: string[] }[];
     nextRound?: string[];
-  }>(buildSystemPrompt(), buildReportPrompt(material, history), image);
+  }>(buildSystemPrompt(), buildReportPrompt(material, history), images);
 
   return {
     scores: data?.scores || {},

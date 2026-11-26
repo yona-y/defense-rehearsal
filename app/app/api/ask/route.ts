@@ -9,12 +9,14 @@ export async function POST(req: NextRequest) {
     const blocks: Block[] = Array.isArray(body.blocks) ? body.blocks : [];
     const history: TurnInput[] = Array.isArray(body.history) ? body.history : [];
     const round = Number(body.round) || 1;
-    const image = typeof body.image === "string" ? body.image : "";
-    if (!material && !image) {
+    const images = Array.isArray(body.images)
+      ? body.images.filter((s: unknown): s is string => typeof s === "string")
+      : [];
+    if (!material && images.length === 0) {
       return NextResponse.json({ error: "材料为空" }, { status: 400 });
     }
 
-    const result = await runAsk(material, blocks, history, round, image);
+    const result = await runAsk(material, blocks, history, round, images);
     if (result.done) {
       return NextResponse.json({ done: true, reason: result.reason });
     }

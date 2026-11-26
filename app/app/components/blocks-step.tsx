@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { Block } from "@/lib/prompt";
+import { MATERIAL_TYPES, type Block, type MaterialType } from "@/lib/prompt";
 
 interface Props {
   blocks: Block[];
@@ -12,12 +12,16 @@ interface Props {
 }
 
 const RISK_STYLE: Record<string, { pill: string; edge: string }> = {
-  高: { pill: "bg-risk-high text-accent", edge: "border-l-accent" },
-  中: { pill: "bg-risk-mid text-accent", edge: "border-l-accent/55" },
-  低: { pill: "bg-risk-low text-ink-700", edge: "border-l-accent/25" },
+  高: { pill: "bg-risk-high text-danger", edge: "border-l-danger" },
+  中: { pill: "bg-risk-mid text-amber-700", edge: "border-l-amber-600" },
+  低: { pill: "bg-risk-low text-green-700", edge: "border-l-green-600" },
 };
 
+const FIELD =
+  "w-full rounded-[8px] border border-line-strong bg-white px-3.5 py-2.5 text-[14px] text-ink-900 focus-ring";
+
 export default function BlocksStep({ blocks, loading, error, onConfirm, onBack }: Props) {
+  const [draft, setDraft] = useState<Block[]>(() => blocks.map((b) => ({ ...b })));
   const [selected, setSelected] = useState<Set<number>>(
     () => new Set(blocks.map((_, i) => i)),
   );
@@ -31,50 +35,67 @@ export default function BlocksStep({ blocks, loading, error, onConfirm, onBack }
     });
   }
 
-  const chosen = blocks.filter((_, i) => selected.has(i));
+  function updateType(i: number, type: MaterialType) {
+    setDraft((prev) => prev.map((b, idx) => (idx === i ? { ...b, type } : b)));
+  }
+
+  function updateText(i: number, text: string) {
+    setDraft((prev) => prev.map((b, idx) => (idx === i ? { ...b, text } : b)));
+  }
+
+  const chosen = draft.filter((_, i) => selected.has(i));
 
   return (
     <div className="animate-rise">
       <header className="mb-7">
         <h2 className="font-serif-cn text-[1.6rem] leading-tight tracking-[0.01em] text-ink-900">
-          这些是可能被追问的点
+          系统把材料拆成了这几块
         </h2>
         <p className="mt-2.5 text-[15px] text-ink-700">
-          勾选你想练的，可以只练一块。颜色越深，越可能被问住。
+          核对类型和原文，改对后再勾选要练的块。
         </p>
       </header>
 
       <ul className="space-y-3">
-        {blocks.map((b, i) => {
+        {draft.map((b, i) => {
           const style = RISK_STYLE[b.risk] || RISK_STYLE["低"];
           const isOn = selected.has(i);
           return (
-            <li key={i}>
-              <label
-                className={`card-paper flex cursor-pointer gap-3.5 border-l-2 p-4 transition-all ${style.edge} ${
-                  isOn
-                    ? "ring-1 ring-ink-900/25"
-                    : "opacity-70 hover:opacity-100"
-                }`}
-              >
+            <li
+              key={i}
+              className={`card-paper border-l-2 p-4 transition-all ${style.edge} ${
+                isOn ? "ring-1 ring-ink-900/25" : "opacity-70 hover:opacity-100"
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
                 <input
                   type="checkbox"
                   checked={isOn}
                   onChange={() => toggle(i)}
-                  className="focus-ring mt-1 h-4 w-4 shrink-0 accent-[var(--color-accent)]"
+                  className="focus-ring h-4 w-4 shrink-0 accent-[var(--color-accent)]"
                 />
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={`rounded-[2px] px-2 py-px text-[11px] ${style.pill}`}
-                    >
-                      {b.risk}
-                    </span>
-                    <span className="text-[15px] text-ink-900">{b.title}</span>
-                  </div>
-                  <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink-700">{b.why}</p>
-                </div>
-              </label>
+                <select
+                  value={b.type}
+                  onChange={(e) => updateType(i, e.target.value as MaterialType)}
+                  className="focus-ring rounded-[6px] border border-line-strong bg-white px-2 py-1 text-[13px] text-ink-900"
+                >
+                  {MATERIAL_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+                <span className={`rounded-[2px] px-2 py-px text-[11px] ${style.pill}`}>
+                  {b.risk}
+                </span>
+              </div>
+              <textarea
+                value={b.text}
+                onChange={(e) => updateText(i, e.target.value)}
+                rows={2}
+                placeholder={b.text.trim() ? undefined : "材料未提及"}
+                className={`${FIELD} mt-2.5 ${b.text.trim() ? "" : "placeholder:text-danger"}`}
+              />
             </li>
           );
         })}

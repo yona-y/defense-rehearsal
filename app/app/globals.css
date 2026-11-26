@@ -22,9 +22,9 @@
   /* 状态色：错误 / 风险三档 */
   --color-danger: #a33b3b;
   --color-danger-soft: #fbeeee;
-  --color-risk-high: #d6e2ee;
-  --color-risk-mid: #e7eef5;
-  --color-risk-low: #f3f6f9;
+  --color-risk-high: #f6e3e0;
+  --color-risk-mid: #f5edd9;
+  --color-risk-low: #e8f0e4;
 
   --font-serif-cn: "STZhongsong", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
   --font-sans-cn: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;

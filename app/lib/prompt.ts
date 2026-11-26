@@ -1,7 +1,11 @@
 import { DIMENSIONS, RULES, HARD_CONSTRAINTS, BANNED_PATTERNS } from "./rules";
 
+export const MATERIAL_TYPES = ["研究问题", "方法", "关键数字", "结论", "个人贡献"] as const;
+export type MaterialType = (typeof MATERIAL_TYPES)[number];
+
 export interface Block {
-  title: string;
+  type: MaterialType;
+  text: string;
   risk: "高" | "中" | "低";
   why: string;
 }
@@ -48,7 +52,10 @@ export function buildBlocksPrompt(material: string, major: string): string {
   return [
     `专业方向：${major || "未指定"}`,
     "",
-    "请把下面材料切成 5–8 个「可被老师攻击的点」。每个点给标题、风险等级（高/中/低）、为什么算风险。",
+    "请把下面材料按五类拆解：研究问题 / 方法 / 关键数字 / 结论 / 个人贡献。",
+    "每个块给：type（五类之一）、text（材料原文片段）、risk（高/中/低）、why（为什么这算可被攻击的点）。",
+    "某类材料里没写（尤其「个人贡献」）时不要硬猜：text 给空字符串，why 写「材料未提及」。",
+    "同一类可以有多块（比如多个关键数字），总共 4–8 块。",
     "",
     "材料：",
     '"""',
@@ -56,7 +63,7 @@ export function buildBlocksPrompt(material: string, major: string): string {
     '"""',
     "",
     "输出 JSON：",
-    '{"blocks": [{"title": "…", "risk": "高", "why": "…"}]}',
+    '{"blocks": [{"type": "研究问题", "text": "…", "risk": "高", "why": "…"}]}',
   ].join("\n");
 }
 
@@ -67,7 +74,7 @@ export function buildAskPrompt(
   round: number,
   forceAsk = false,
 ): string {
-  const blockText = blocks.map((b) => `- [${b.risk}] ${b.title}：${b.why}`).join("\n");
+  const blockText = blocks.map((b) => `- [${b.type}·${b.risk}] ${b.text}：${b.why}`).join("\n");
   const historyText =
     history.map((h, i) => `第 ${i + 1} 问：${h.question}\n答：${h.answer}`).join("\n\n") ||
     "（暂无，这是第一问）";
@@ -78,7 +85,7 @@ export function buildAskPrompt(
     material,
     '"""',
     "",
-    "已选风险块（只围绕这些问）：",
+    "已选材料块（只围绕这些问）：",
     blockText,
     "",
     "已进行的问答：",

@@ -7,12 +7,14 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const material = String(body.material || "").trim();
     const history: TurnInput[] = Array.isArray(body.history) ? body.history : [];
-    const image = typeof body.image === "string" ? body.image : "";
-    if (!material && !image) {
+    const images = Array.isArray(body.images)
+      ? body.images.filter((s: unknown): s is string => typeof s === "string")
+      : [];
+    if (!material && images.length === 0) {
       return NextResponse.json({ error: "材料为空" }, { status: 400 });
     }
 
-    const report = await runReport(material, history, image);
+    const report = await runReport(material, history, images);
     return NextResponse.json(report);
   } catch (err) {
     return NextResponse.json(

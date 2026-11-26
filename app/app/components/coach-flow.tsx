@@ -27,7 +27,7 @@ export default function CoachFlow() {
   const [stage, setStage] = useState<Stage>("input");
   const [material, setMaterial] = useState("");
   const [major, setMajor] = useState("");
-  const [image, setImage] = useState("");
+  const [images, setImages] = useState<string[]>([]);
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [selectedBlocks, setSelectedBlocks] = useState<Block[]>([]);
   const [history, setHistory] = useState<TurnInput[]>([]);
@@ -42,10 +42,10 @@ export default function CoachFlow() {
   );
 
   const runBlocks = useCallback(
-    async (payload: { material: string; image?: string; major: string }) => {
+    async (payload: { material: string; images?: string[]; major: string }) => {
       setMaterial(payload.material);
       setMajor(payload.major);
-      setImage(payload.image || "");
+      setImages(payload.images || []);
       setLoading(true);
       setError("");
       try {
@@ -67,14 +67,14 @@ export default function CoachFlow() {
     [],
   );
 
-  const runReport = useCallback(async (hist: TurnInput[], mat: string, img: string) => {
+  const runReport = useCallback(async (hist: TurnInput[], mat: string, imgs: string[]) => {
     setLoading(true);
     setError("");
     try {
       const res = await fetch("/api/report", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ material: mat, image: img, history: hist }),
+        body: JSON.stringify({ material: mat, images: imgs, history: hist }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "报告失败");
@@ -88,10 +88,10 @@ export default function CoachFlow() {
   }, []);
 
   const askNext = useCallback(
-    async (hist: TurnInput[], mat: string, img: string, sel: Block[]) => {
+    async (hist: TurnInput[], mat: string, imgs: string[], sel: Block[]) => {
       const round = hist.length + 1;
       if (round > 6) {
-        await runReport(hist, mat, img);
+        await runReport(hist, mat, imgs);
         return;
       }
       setLoading(true);
@@ -102,7 +102,7 @@ export default function CoachFlow() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             material: mat,
-            image: img,
+            images: imgs,
             blocks: sel,
             history: hist,
             round,
@@ -111,7 +111,7 @@ export default function CoachFlow() {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "追问失败");
         if (data.done) {
-          await runReport(hist, mat, img);
+          await runReport(hist, mat, imgs);
         } else {
           setQuestion({ question: data.question, dimension: data.dimension, quote: data.quote });
         }
@@ -130,9 +130,9 @@ export default function CoachFlow() {
       setHistory([]);
       setQuestion(null);
       setStage("ask");
-      void askNext([], material, image, sel);
+      void askNext([], material, images, sel);
     },
-    [material, image, askNext],
+    [material, images, askNext],
   );
 
   const handleAnswer = useCallback(
@@ -147,15 +147,15 @@ export default function CoachFlow() {
       const newHist = [...history, turn];
       setHistory(newHist);
       setQuestion(null);
-      void askNext(newHist, material, image, selectedBlocks);
+      void askNext(newHist, material, images, selectedBlocks);
     },
-    [question, history, material, image, selectedBlocks, askNext],
+    [question, history, material, images, selectedBlocks, askNext],
   );
 
   const handleFinish = useCallback(() => {
     if (history.length === 0) return;
-    void runReport(history, material, image);
-  }, [history, material, image, runReport]);
+    void runReport(history, material, images);
+  }, [history, material, images, runReport]);
 
   const reset = useCallback(() => {
     setStage("input");

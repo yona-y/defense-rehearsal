@@ -1,7 +1,7 @@
 const DEFAULT_BASE_URL = "https://api.deepseek.com";
 const DEFAULT_MODEL = "deepseek-flash";
 
-export async function chatRaw(system: string, user: string, image?: string): Promise<string> {
+export async function chatRaw(system: string, user: string, images?: string[]): Promise<string> {
   const baseUrl = process.env.MODEL_BASE_URL || DEFAULT_BASE_URL;
   const apiKey = process.env.MODEL_API_KEY;
   const model = process.env.MODEL_NAME || DEFAULT_MODEL;
@@ -9,12 +9,13 @@ export async function chatRaw(system: string, user: string, image?: string): Pro
     throw new Error("缺少 MODEL_API_KEY，请在 app/.env.local 里配置");
   }
 
-  const userContent = image
-    ? [
-        { type: "text", text: user },
-        { type: "image_url", image_url: { url: image } },
-      ]
-    : user;
+  const userContent =
+    images && images.length > 0
+      ? [
+          { type: "text", text: user },
+          ...images.map((url) => ({ type: "image_url", image_url: { url } })),
+        ]
+      : user;
 
   const res = await fetch(`${baseUrl}/chat/completions`, {
     method: "POST",
@@ -57,7 +58,7 @@ export function parseJson<T>(content: string): T {
   return JSON.parse(noFence.slice(start, end + 1)) as T;
 }
 
-export async function chatJson<T>(system: string, user: string, image?: string): Promise<T> {
-  const content = await chatRaw(system, user, image);
+export async function chatJson<T>(system: string, user: string, images?: string[]): Promise<T> {
+  const content = await chatRaw(system, user, images);
   return parseJson<T>(content);
 }

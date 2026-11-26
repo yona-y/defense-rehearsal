@@ -11,69 +11,70 @@ const SAMPLE = `项目：基于随机森林的校园快递需求预测系统（�
 
 const MAJORS = ["机械", "自动化", "材料", "电子", "计算机", "工业工程", "其他"];
 
-const FORM_FIELDS = [
-  { key: "question", label: "研究问题" },
-  { key: "method", label: "方法" },
-  { key: "number", label: "关键数字" },
-  { key: "conclusion", label: "结论" },
-  { key: "contribution", label: "个人贡献" },
-];
-
-type Mode = "text" | "form" | "image";
-
-const MODES: { id: Mode; label: string }[] = [
-  { id: "text", label: "文字粘贴" },
-  { id: "form", label: "五栏表单" },
-  { id: "image", label: "贴图" },
-];
-
-interface Props {
-  loading: boolean;
-  error: string;
-  onSubmit: (payload: { material: string; image?: string; major: string }) => void;
-}
+const MAX_IMAGES = 9;
 
 const FIELD =
   "w-full rounded-[8px] border border-line-strong bg-white px-3.5 py-2.5 text-[15px] text-ink-900 placeholder:text-ink-700/85 focus-ring";
 
+interface Props {
+  loading: boolean;
+  error: string;
+  onSubmit: (payload: { material: string; images: string[]; major: string }) => void;
+}
+
+function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function InputStep({ loading, error, onSubmit }: Props) {
-  const [mode, setMode] = useState<Mode>("text");
   const [major, setMajor] = useState("机械");
   const [text, setText] = useState("");
-  const [form, setForm] = useState<Record<string, string>>({});
-  const [image, setImage] = useState("");
-  const [imageCaption, setImageCaption] = useState("");
+  const [images, setImages] = useState<string[]>([]);
+  const [notice, setNotice] = useState("");
+  const [zoom, setZoom] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  function handleSubmit() {
-    let material = "";
-    let img = "";
-    if (mode === "text") {
-      material = text;
-    } else if (mode === "form") {
-      material = FORM_FIELDS.map(
-        (f) => `${f.label}：${form[f.key]?.trim() || "（未填）"}`,
-      ).join("\n");
-    } else {
-      material = imageCaption;
-      img = image;
+  function handleFiles(fileList: FileList | File[]) {
+    const files = Array.from(fileList).filter((f) => f.type.startsWith("image/"));
+    if (files.length === 0) return;
+    const free = MAX_IMAGES - images.length;
+    const accepted = files.slice(0, Math.max(free, 0));
+    const overflow = files.length - accepted.length;
+    if (accepted.length > 0) {
+      Promise.all(accepted.map(fileToDataUrl)).then((urls) => {
+        setImages((prev) => [...prev, ...urls]);
+      });
     }
-    onSubmit({ material: material.trim(), image: img, major });
+    setNotice(overflow > 0 ? `最多 ${MAX_IMAGES} 张，已忽略 ${overflow} 张` : "");
   }
 
-  function handleFile(file: File | undefined) {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => setImage(reader.result as string);
-    reader.readAsDataURL(file);
+  function removeImage(i: number) {
+    setImages((prev) => prev.filter((_, idx) => idx !== i));
   }
 
-  const canSubmit =
-    mode === "text"
-      ? text.trim().length > 0
-      : mode === "form"
-        ? Object.values(form).some((v) => v?.trim())
-        : image.length > 0;
+  function handlePaste(e: React.ClipboardEvent) {
+    const files = Array.from(e.clipboardData.files).filter((f) => f.type.startsWith("image/"));
+    if (files.length > 0) {
+      e.preventDefault();
+      handleFiles(files);
+    }
+  }
+
+  function handleDrop(e: React.DragEvent) {
+    e.preventDefault();
+    handleFiles(e.dataTransfer.files);
+  }
+
+  function handleSubmit() {
+    onSubmit({ material: text.trim(), images, major });
+  }
+
+  const canSubmit = text.trim().length > 0 || images.length > 0;
 
   return (
     <div className="animate-rise">
@@ -86,7 +87,12 @@ export default function InputStep({ loading, error, onSubmit }: Props) {
         </p>
       </header>
 
-      <section className="card-paper p-5 sm:p-7">
+      <section
+        className="card-paper p-5 sm:p-7"
+        onPaste={handlePaste}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={handleDrop}
+      >
         <div className="mb-5">
           <label htmlFor="major" className="mb-1.5 block text-[13px] text-ink-800">
             专业方向
@@ -95,7 +101,8 @@ export default function InputStep({ loading, error, onSubmit }: Props) {
             id="major"
             value={major}
             onChange={(e) => setMajor(e.target.value)}
-            className={FIELD}          >
+            className={FIELD}
+          >
             {MAJORS.map((m) => (
               <option key={m} value={m}>
                 {m}
@@ -104,107 +111,90 @@ export default function InputStep({ loading, error, onSubmit }: Props) {
           </select>
         </div>
 
-        <div className="mb-5 flex gap-6 border-b border-ash-400" role="tablist">
-          {MODES.map((m) => {
-            const active = mode === m.id;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setMode(m.id)}
-                className={`focus-ring -mb-px border-b-2 pb-2 text-[14px] transition-colors ${
-                  active
-                    ? "border-ink-900 text-ink-900"
-                    : "border-transparent text-ink-700 hover:text-ink-800"
-                }`}
-              >
-                {m.label}
-              </button>
-            );
-          })}
+        <div className="mb-5">
+          <div className="mb-1.5 flex items-baseline justify-between">
+            <label htmlFor="material" className="text-[13px] text-ink-800">
+              项目材料
+              <span className="ml-2 font-normal text-ink-700">粘贴文字，或直接拖图 / 贴截图</span>
+            </label>
+            <button
+              type="button"
+              onClick={() => setText(SAMPLE)}
+              className="focus-ring text-[13px] text-ink-700 underline decoration-ash-600 underline-offset-4 hover:text-ink-800"
+            >
+              看示例
+            </button>
+          </div>
+          <textarea
+            id="material"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            rows={10}
+            placeholder="研究问题、方法、关键数字、结论、个人贡献……"
+            className={FIELD}
+          />
         </div>
 
-        {mode === "text" && (
-          <div>
-            <div className="mb-1.5 flex items-baseline justify-between">
-              <label htmlFor="material" className="text-[13px] text-ink-800">
-                项目材料
-                <span className="ml-2 font-normal text-ink-700">300–3000 字</span>
-              </label>
-              <button
-                type="button"
-                onClick={() => setText(SAMPLE)}
-                className="focus-ring text-[13px] text-ink-700 underline decoration-ash-600 underline-offset-4 hover:text-ink-800"
-              >
-                看示例
-              </button>
-            </div>
-            <textarea
-              id="material"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              rows={11}
-              placeholder="研究问题、方法、关键数字、结论、个人贡献……"
-              className={FIELD}
-            />
-          </div>
-        )}
-
-        {mode === "form" && (
-          <div className="space-y-4">
-            {FORM_FIELDS.map((f) => (
-              <div key={f.key}>
-                <label
-                  htmlFor={`field-${f.key}`}
-                  className="mb-1.5 block text-[13px] text-ink-800"
-                >
-                  {f.label}
-                </label>
-                <textarea
-                  id={`field-${f.key}`}
-                  value={form[f.key] || ""}
-                  onChange={(e) => setForm((s) => ({ ...s, [f.key]: e.target.value }))}
-                  rows={2}
-                  className={FIELD}
-                />
-              </div>
-            ))}
-          </div>
-        )}
-
-        {mode === "image" && (
-          <div className="space-y-3">
-            <label htmlFor="shot" className="block text-[13px] text-ink-800">
-              截图或照片
+        <div>
+          <div className="mb-1.5 flex items-baseline justify-between">
+            <label className="text-[13px] text-ink-800">
+              截图 / 照片
+              <span className="ml-2 font-normal text-ink-700">可选，最多 {MAX_IMAGES} 张</span>
             </label>
-            <input
-              id="shot"
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              onChange={(e) => handleFile(e.target.files?.[0])}
-              className="focus-ring block w-full text-[13px] text-ink-700 file:mr-3 file:rounded-[8px] file:border file:border-line-strong file:bg-surface file:px-3 file:py-1.5 file:text-[13px] file:text-ink-800"
-            />
-            {image && (
-              <img
-                src={image}
-                alt="已选择的截图预览"
-                className="max-h-64 rounded-[8px] border border-ash-400"
-              />
-            )}
-            <textarea
-              id="caption"
-              value={imageCaption}
-              onChange={(e) => setImageCaption(e.target.value)}
-              rows={3}
-              placeholder="（可选）补一句这张图是什么，比如「仿真结果对比图」"
-              className={FIELD}
-            />
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className="focus-ring text-[13px] text-ink-700 underline decoration-ash-600 underline-offset-4 hover:text-ink-800"
+            >
+              选择图片
+            </button>
           </div>
-        )}
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={(e) => {
+              handleFiles(e.target.files || []);
+              e.target.value = "";
+            }}
+            className="hidden"
+          />
 
+          {images.length === 0 ? (
+            <div className="rounded-[8px] border border-dashed border-line-strong px-4 py-8 text-center text-[13px] text-ink-700">
+              拖图片到这里，或 Ctrl+V 直接粘贴截图
+            </div>
+          ) : (
+            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+              {images.map((src, i) => (
+                <li key={i} className="group relative aspect-square overflow-hidden rounded-[8px] border border-ash-400 bg-surface">
+                  <img
+                    src={src}
+                    alt={`第 ${i + 1} 张截图`}
+                    onClick={() => setZoom(src)}
+                    className="h-full w-full cursor-zoom-in object-cover"
+                  />
+                  <span className="absolute left-1.5 top-1.5 rounded bg-ink-900/70 px-1.5 py-0.5 text-[11px] text-paper-100">
+                    {i + 1}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => removeImage(i)}
+                    aria-label={`删除第 ${i + 1} 张`}
+                    className="focus-ring absolute right-1.5 top-1.5 hidden h-6 w-6 items-center justify-center rounded-full bg-ink-900/70 text-[14px] leading-none text-paper-100 group-hover:flex"
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {notice && (
+          <p className="mt-4 text-[13px] text-ink-700">{notice}</p>
+        )}
         {error && (
           <p
             role="alert"
@@ -222,10 +212,20 @@ export default function InputStep({ loading, error, onSubmit }: Props) {
         >
           {loading ? "正在挑可攻击的点…" : "开始切块"}
         </button>
-        {mode === "text" && (
-          <p className="mt-2 text-[12px] text-ash-600">至少输入 100 字</p>
-        )}
       </section>
+
+      {zoom && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/80 p-6"
+          onClick={() => setZoom(null)}
+        >
+          <img
+            src={zoom}
+            alt="放大查看"
+            className="max-h-full max-w-full rounded-[8px] object-contain"
+          />
+        </div>
+      )}
     </div>
   );
 }
