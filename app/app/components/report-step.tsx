@@ -75,16 +75,37 @@ export default function ReportStep({ report, sessionId, dimensionLabels, onReset
   }
 
   function buildHtml() {
+    const dimName = (d: string) => dimensionLabels[d] || d;
+    const esc = (s: string) =>
+      s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const holesHtml = sortedHoles
       .map((h, i) => {
-        const items = (h.shouldInclude || []).map((x) => `<li>${x}</li>`).join("");
-        return `<h3>${i + 1}. ${dimensionLabels[h.dimension] || h.dimension}</h3><p>${h.hole}</p>${
-          items ? `<p><strong>应含要素：</strong></p><ol>${items}</ol>` : ""
-        }`;
+        const items = (h.shouldInclude || []).map((x) => `<li>${esc(x)}</li>`).join("");
+        const summary = h.hole.length > 18 ? `${h.hole.slice(0, 18)}…` : h.hole;
+        return `<h3>${i + 1}. ${esc(dimName(h.dimension))} · ${esc(summary)}</h3><p>${esc(
+          h.hole,
+        )}</p>${items ? `<p class="label">应含要素</p><ol>${items}</ol>` : ""}`;
       })
       .join("");
-    const nextHtml = (data.nextRound || []).map((n) => `<li>${n}</li>`).join("");
-    return `<html><head><meta charset="utf-8"><style>body{font-family:sans-serif;line-height:1.8;max-width:720px;margin:24px auto}h1{font-size:22px}h2{font-size:18px;margin-top:24px}h3{font-size:15px;margin-top:16px}</style></head><body><h1>答辩预演 · 漏洞清单</h1>${holesHtml}<h2>下一轮建议</h2><ol>${nextHtml}</ol></body></html>`;
+    const nextHtml = (data.nextRound || [])
+      .map((n) => {
+        const withLabels = n.replace(/\[([A-D]_[^\]]+)\]/g, (_, key: string) => `【${dimName(key)}】`);
+        return `<li>${esc(withLabels)}</li>`;
+      })
+      .join("");
+    return `<html lang="zh-CN" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><meta charset="utf-8"><meta name="ProgId" content="Word.Document"><title>答辩预演 · 漏洞清单</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]--><style>
+@page WordSection1 { size: 595.3pt 841.9pt; margin: 72pt 72pt 72pt 72pt; }
+div.WordSection1 { page: WordSection1; }
+body { font-family: "SimSun"; mso-fareast-font-family: "SimSun"; mso-bidi-font-family: "Times New Roman"; font-size: 10.5pt; color: #000; line-height: 1.6; margin: 0; }
+h1, h2, h3 { font-family: "SimHei"; mso-fareast-font-family: "SimHei"; mso-bidi-font-family: "Times New Roman"; color: #000; font-weight: bold; }
+h1 { font-size: 18pt; margin: 0 0 12pt; text-align: center; }
+h2 { font-size: 14pt; margin: 18pt 0 8pt; }
+h3 { font-size: 12pt; margin: 14pt 0 6pt; }
+p { margin: 0 0 6pt; font-size: 10.5pt; line-height: 1.6; }
+p.label { margin: 6pt 0 3pt; font-weight: bold; }
+ol { margin: 0 0 6pt 21pt; padding: 0; }
+li { margin: 0 0 3pt; font-size: 10.5pt; line-height: 1.6; }
+</style></head><body><div class="WordSection1"><h1>答辩预演 · 漏洞清单</h1>${holesHtml}<h2>下一轮建议</h2><ol>${nextHtml}</ol></div></body></html>`;
   }
 
   function exportWord() {
