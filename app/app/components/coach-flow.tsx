@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import InputStep from "./input-step";
 import BlocksStep from "./blocks-step";
 import AskStep from "./ask-step";
@@ -21,6 +21,15 @@ const DIMENSION_LABELS: Record<string, string> = Object.fromEntries(
   DIMENSIONS.map((d) => [d.id, d.label]),
 );
 
+function fireLog(path: string, body: unknown) {
+  fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    keepalive: true,
+  }).catch(() => {});
+}
+
 export default function CoachFlow() {
   const [stage, setStage] = useState<Stage>("input");
   const [material, setMaterial] = useState("");
@@ -39,6 +48,10 @@ export default function CoachFlow() {
       : Math.random().toString(36).slice(2),
   );
 
+  useEffect(() => {
+    fireLog("/api/log-session", { id: sessionId });
+  }, [sessionId]);
+
   const runBlocks = useCallback(
     async (payload: { material: string; images?: string[]; major: string }) => {
       setMaterial(payload.material);
@@ -56,34 +69,48 @@ export default function CoachFlow() {
         if (!res.ok) throw new Error(data.error || "切块失败");
         setBlocks(data.blocks || []);
         setStage("blocks");
+        fireLog("/api/log-session", {
+          id: sessionId,
+          major: payload.major,
+          materialLen: payload.material.length,
+          blocksSelected: (data.blocks || []).length,
+        });
       } catch (e) {
         setError(e instanceof Error ? e.message : "切块失败");
       } finally {
         setLoading(false);
       }
     },
-    [],
+    [sessionId],
   );
 
-  const runReport = useCallback(async (hist: TurnInput[], mat: string, imgs: string[]) => {
-    setLoading(true);
-    setError("");
-    try {
-      const res = await fetch("/api/report", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ material: mat, images: imgs, history: hist }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "报告失败");
-      setReport(data);
-      setStage("report");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "报告失败");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const runReport = useCallback(
+    async (hist: TurnInput[], mat: string, imgs: string[]) => {
+      setLoading(true);
+      setError("");
+      try {
+        const res = await fetch("/api/report", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ material: mat, images: imgs, history: hist }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "报告失败");
+        setReport(data);
+        setStage("report");
+        fireLog("/api/log-session", {
+          id: sessionId,
+          turnsDone: hist.length,
+          finished: true,
+        });
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "报告失败");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [sessionId],
+  );
 
   const askNext = useCallback(
     async (hist: TurnInput[], mat: string, imgs: string[], sel: Block[]) => {
@@ -145,9 +172,17 @@ export default function CoachFlow() {
       const newHist = [...history, turn];
       setHistory(newHist);
       setQuestion(null);
+      fireLog("/api/log-turn", {
+        sessionId,
+        round: newHist.length,
+        dimension: turn.dimension,
+        question: turn.question,
+        quote: turn.quote,
+        answered: turn.answer,
+      });
       void askNext(newHist, material, images, selectedBlocks);
     },
-    [question, history, material, images, selectedBlocks, askNext],
+    [question, history, material, images, selectedBlocks, askNext, sessionId],
   );
 
   const handleFinish = useCallback(() => {
