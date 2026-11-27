@@ -6,7 +6,8 @@ function getPool(): Pool | null {
   const url = process.env.DATABASE_URL;
   if (!url) return null;
   if (!pool) {
-    pool = new Pool({ connectionString: url, max: 2 });
+    // Supabase 证书链含自签节点，默认校验报 SELF_SIGNED_CERT_IN_CHAIN；关校验才能连上（连接仍走 TLS 加密）
+    pool = new Pool({ connectionString: url.split("?")[0], ssl: { rejectUnauthorized: false }, max: 2 });
   }
   return pool;
 }
@@ -47,8 +48,8 @@ export async function upsertSession(f: SessionFields): Promise<void> {
         f.finished ? new Date() : null,
       ],
     );
-  } catch {
-    // 静默失败，不影响主流程
+  } catch (e) {
+    console.error("upsertSession 落库失败:", e);
   }
 }
 
@@ -70,7 +71,7 @@ export async function insertTurn(t: TurnFields): Promise<void> {
        values ($1, $2, $3, $4, $5, $6, now())`,
       [t.sessionId, t.round, t.dimension, t.question, t.quote, t.answered],
     );
-  } catch {
-    // 静默失败
+  } catch (e) {
+    console.error("insertTurn 落库失败:", e);
   }
 }
