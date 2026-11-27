@@ -39,6 +39,7 @@ export default function InputStep({ loading, error, onSubmit }: Props) {
   const [notice, setNotice] = useState("");
   const [zoom, setZoom] = useState<string | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [showSample, setShowSample] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   function handleFiles(fileList: FileList | File[]) {
@@ -148,18 +149,25 @@ export default function InputStep({ loading, error, onSubmit }: Props) {
             </label>
             <button
               type="button"
-              onClick={() => setText(SAMPLE)}
+              onClick={() => setShowSample((v) => !v)}
               className="focus-ring text-[13px] text-ink-700 underline decoration-ash-600 underline-offset-4 hover:text-ink-800"
             >
-              看示例
+              {showSample ? "收起示例" : "看示例"}
             </button>
           </div>
+          {showSample && (
+            <div className="mb-3 rounded-[8px] border border-ash-400 bg-surface p-4">
+              <span className="mb-2 block text-[13px] font-medium text-ink-900">示例材料（只读）</span>
+              <pre className="whitespace-pre-wrap text-[14px] leading-relaxed text-ink-700">{SAMPLE}</pre>
+            </div>
+          )}
           <textarea
             id="material"
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={10}
-            placeholder="研究问题、方法、关键数字、结论、个人贡献……"
+            maxLength={2000}
+            placeholder="研究问题、方法、关键数字、结论、个人贡献……（最多 2000 字）"
             className={FIELD}
           />
         </div>
