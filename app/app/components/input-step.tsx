@@ -38,6 +38,7 @@ export default function InputStep({ loading, error, onSubmit }: Props) {
   const [images, setImages] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
   const [zoom, setZoom] = useState<string | null>(null);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   function handleFiles(fileList: FileList | File[]) {
@@ -56,6 +57,15 @@ export default function InputStep({ loading, error, onSubmit }: Props) {
 
   function removeImage(i: number) {
     setImages((prev) => prev.filter((_, idx) => idx !== i));
+  }
+
+  function moveImage(from: number, to: number) {
+    setImages((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      return next;
+    });
   }
 
   function handlePaste(e: React.ClipboardEvent) {
@@ -181,17 +191,31 @@ export default function InputStep({ loading, error, onSubmit }: Props) {
           />
 
           {images.length === 0 ? (
-            <div className="rounded-[8px] border border-dashed border-line-strong px-4 py-8 text-center text-[13px] text-ink-700">
+            <div className="rounded-[8px] border border-dashed border-line-strong px-4 py-8 text-center text-[15px] text-ink-700">
               图纸 / 数据表 / PPT 截图 / 公式推导等，或 Ctrl+V 粘贴
             </div>
           ) : (
             <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
               {images.map((src, i) => (
-                <li key={i} className="group relative aspect-square overflow-hidden rounded-[8px] border border-ash-400 bg-surface">
+                <li
+                  key={i}
+                  draggable
+                  onDragStart={() => setDragIndex(i)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => {
+                    if (dragIndex !== null && dragIndex !== i) moveImage(dragIndex, i);
+                    setDragIndex(null);
+                  }}
+                  onDragEnd={() => setDragIndex(null)}
+                  className={`group relative aspect-square overflow-hidden rounded-[8px] border border-ash-400 bg-surface ${
+                    dragIndex === i ? "opacity-50" : ""
+                  }`}
+                >
                   <img
                     src={src}
                     alt={`第 ${i + 1} 张截图`}
                     onClick={() => setZoom(src)}
+                    draggable={false}
                     className="h-full w-full cursor-zoom-in object-cover"
                   />
                   <span className="absolute left-1.5 top-1.5 rounded bg-ink-900/70 px-1.5 py-0.5 text-[11px] text-paper-100">

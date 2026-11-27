@@ -43,7 +43,49 @@ export default function BlocksStep({ blocks, loading, error, onConfirm, onBack }
     setDraft((prev) => prev.map((b, idx) => (idx === i ? { ...b, text } : b)));
   }
 
+  function mergeIntoPrev(i: number) {
+    if (i === 0) return;
+    const riskOrder: Record<string, number> = { 高: 2, 中: 1, 低: 0 };
+    setDraft((prev) => {
+      const next = prev.map((b) => ({ ...b }));
+      const risk: Block["risk"] =
+        riskOrder[next[i].risk] >= riskOrder[next[i - 1].risk]
+          ? next[i].risk
+          : next[i - 1].risk;
+      next[i - 1] = {
+        ...next[i - 1],
+        text: `${next[i - 1].text} ${next[i].text}`.trim(),
+        risk,
+      };
+      next.splice(i, 1);
+      return next;
+    });
+    setSelected((prev) => {
+      const next = new Set<number>();
+      prev.forEach((idx) => {
+        if (idx === i) return;
+        next.add(idx > i ? idx - 1 : idx);
+      });
+      return next;
+    });
+  }
+
+  function splitBlock(i: number) {
+    setDraft((prev) => {
+      const next = prev.map((b) => ({ ...b }));
+      next.splice(i + 1, 0, { type: next[i].type, text: "", risk: next[i].risk, why: "" });
+      return next;
+    });
+    setSelected((prev) => {
+      const next = new Set<number>();
+      prev.forEach((idx) => next.add(idx > i ? idx + 1 : idx));
+      next.add(i + 1);
+      return next;
+    });
+  }
+
   const chosen = draft.filter((_, i) => selected.has(i));
+  const missingCount = draft.filter((b) => !b.text.trim()).length;
 
   return (
     <div className="animate-rise">
@@ -55,6 +97,12 @@ export default function BlocksStep({ blocks, loading, error, onConfirm, onBack }
           核对类型和原文，改对后再勾选要练的块。
         </p>
       </header>
+
+      {missingCount > 0 && (
+        <p className="mb-3 text-[13px] text-amber-700">
+          有 {missingCount} 块材料未提及，建议核对
+        </p>
+      )}
 
       <ul className="space-y-3">
         {draft.map((b, i) => {
@@ -88,6 +136,11 @@ export default function BlocksStep({ blocks, loading, error, onConfirm, onBack }
                 <span className={`rounded-[2px] px-2 py-px text-[11px] ${style.pill}`}>
                   {b.risk}
                 </span>
+                {!b.text.trim() && (
+                  <span className="rounded-[2px] bg-risk-mid px-2 py-px text-[11px] text-amber-700">
+                    缺材料
+                  </span>
+                )}
               </div>
               <textarea
                 value={b.text}
@@ -96,6 +149,24 @@ export default function BlocksStep({ blocks, loading, error, onConfirm, onBack }
                 placeholder={b.text.trim() ? undefined : "材料未提及"}
                 className={`${FIELD} mt-2.5 ${b.text.trim() ? "" : "placeholder:text-danger"}`}
               />
+              <div className="mt-2 flex justify-end gap-3">
+                {i > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => mergeIntoPrev(i)}
+                    className="focus-ring text-[13px] text-ink-700 underline decoration-ash-600 underline-offset-4 hover:text-ink-800"
+                  >
+                    合并到上一块
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => splitBlock(i)}
+                  className="focus-ring text-[13px] text-ink-700 underline decoration-ash-600 underline-offset-4 hover:text-ink-800"
+                >
+                  拆分
+                </button>
+              </div>
             </li>
           );
         })}
