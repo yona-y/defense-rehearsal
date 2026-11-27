@@ -9,6 +9,7 @@ interface Props {
   error: string;
   onConfirm: (selected: Block[]) => void;
   onBack: () => void;
+  rail: React.ReactNode;
 }
 
 const RISK_STYLE: Record<string, { pill: string; edge: string }> = {
@@ -20,7 +21,7 @@ const RISK_STYLE: Record<string, { pill: string; edge: string }> = {
 const FIELD =
   "w-full rounded-[8px] border border-line-strong bg-white px-3.5 py-2.5 text-[14px] text-ink-900 focus-ring";
 
-export default function BlocksStep({ blocks, loading, error, onConfirm, onBack }: Props) {
+export default function BlocksStep({ blocks, loading, error, onConfirm, onBack, rail }: Props) {
   const [draft, setDraft] = useState<Block[]>(() => blocks.map((b) => ({ ...b })));
   const [selected, setSelected] = useState<Set<number>>(
     () => new Set(blocks.map((_, i) => i)),
@@ -97,6 +98,8 @@ export default function BlocksStep({ blocks, loading, error, onConfirm, onBack }
           核对类型和原文，改对后再勾选要练的块。
         </p>
       </header>
+
+      {rail}
 
       {missingCount > 0 && (
         <p className="mb-3 text-[13px] text-amber-700">

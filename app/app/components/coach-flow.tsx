@@ -165,9 +165,11 @@ export default function CoachFlow() {
     setError("");
   }, []);
 
+  const rail = <StepRail stage={stage} />;
+
   let content: React.ReactNode;
   if (stage === "input") {
-    content = <InputStep loading={loading} error={error} onSubmit={runBlocks} />;
+    content = <InputStep loading={loading} error={error} onSubmit={runBlocks} rail={rail} />;
   } else if (stage === "blocks") {
     content = (
       <BlocksStep
@@ -176,6 +178,7 @@ export default function CoachFlow() {
         error={error}
         onConfirm={startAsk}
         onBack={reset}
+        rail={rail}
       />
     );
   } else if (stage === "ask") {
@@ -188,6 +191,7 @@ export default function CoachFlow() {
         onAnswer={handleAnswer}
         onFinish={handleFinish}
         dimensionLabels={DIMENSION_LABELS}
+        rail={rail}
       />
     );
   } else {
@@ -197,14 +201,10 @@ export default function CoachFlow() {
         sessionId={sessionId}
         dimensionLabels={DIMENSION_LABELS}
         onReset={reset}
+        rail={rail}
       />
     );
   }
 
-  return (
-    <>
-      <StepRail stage={stage} />
-      {content}
-    </>
-  );
+  return <>{content}</>;
 }

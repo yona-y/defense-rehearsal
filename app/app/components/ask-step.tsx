@@ -17,12 +17,13 @@ interface Props {
   onAnswer: (answer: string) => void;
   onFinish: () => void;
   dimensionLabels: Record<string, string>;
+  rail: React.ReactNode;
 }
 
 const STORAGE_KEY = "defense-coach-draft";
 const MAX_ROUNDS = 6;
 
-export default function AskStep({ question, history, loading, error, onAnswer, onFinish, dimensionLabels }: Props) {
+export default function AskStep({ question, history, loading, error, onAnswer, onFinish, dimensionLabels, rail }: Props) {
   const [draft, setDraft] = useState<string>(() =>
     typeof window !== "undefined" ? sessionStorage.getItem(STORAGE_KEY) || "" : "",
   );
@@ -42,6 +43,8 @@ export default function AskStep({ question, history, loading, error, onAnswer, o
 
   return (
     <div>
+      {rail}
+
       <div className="mb-5 flex items-baseline justify-between">
         <p className="text-[13px] text-ink-700">
           第 {round} 问

@@ -13,6 +13,7 @@ interface Props {
   sessionId: string;
   dimensionLabels: Record<string, string>;
   onReset: () => void;
+  rail: React.ReactNode;
 }
 
 const DIMS = ["A_背景", "B_贡献", "C_口径", "D_归因边界"];
@@ -37,7 +38,7 @@ const DIM_COLOR: Record<string, string> = {
   A_背景: "border-green-600/60 text-green-700",
 };
 
-export default function ReportStep({ report, sessionId, dimensionLabels, onReset }: Props) {
+export default function ReportStep({ report, sessionId, dimensionLabels, onReset, rail }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   if (!report) {
@@ -106,6 +107,8 @@ export default function ReportStep({ report, sessionId, dimensionLabels, onReset
           分低的维度不是你的短板，是下一轮最值得补的地方。
         </p>
       </header>
+
+      {rail}
 
       <section className="card-ink p-6 sm:p-8">
         <div className="grid grid-cols-4 divide-x divide-ash-400">

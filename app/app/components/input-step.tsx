@@ -20,6 +20,7 @@ interface Props {
   loading: boolean;
   error: string;
   onSubmit: (payload: { material: string; images: string[]; major: string }) => void;
+  rail: React.ReactNode;
 }
 
 function fileToDataUrl(file: File): Promise<string> {
@@ -31,7 +32,7 @@ function fileToDataUrl(file: File): Promise<string> {
   });
 }
 
-export default function InputStep({ loading, error, onSubmit }: Props) {
+export default function InputStep({ loading, error, onSubmit, rail }: Props) {
   const [major, setMajor] = useState("");
   const [customMajor, setCustomMajor] = useState("");
   const [text, setText] = useState("");
@@ -100,6 +101,8 @@ export default function InputStep({ loading, error, onSubmit }: Props) {
           把答不上来，留在预演里。
         </p>
       </header>
+
+      {rail}
 
       <section
         className="card-paper p-5 sm:p-7"
