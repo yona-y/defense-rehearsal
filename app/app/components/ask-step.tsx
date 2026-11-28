@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { TurnInput } from "@/lib/prompt";
+import { MAX_ROUNDS } from "@/lib/rules";
 
 interface Question {
   question: string;
@@ -12,6 +13,7 @@ interface Question {
 interface Props {
   question: Question | null;
   history: TurnInput[];
+  pending: "question" | "report";
   loading: boolean;
   error: string;
   onAnswer: (answer: string) => void;
@@ -21,9 +23,8 @@ interface Props {
 }
 
 const STORAGE_KEY = "defense-coach-draft";
-const MAX_ROUNDS = 6;
 
-export default function AskStep({ question, history, loading, error, onAnswer, onFinish, dimensionLabels, rail }: Props) {
+export default function AskStep({ question, history, pending, loading, error, onAnswer, onFinish, dimensionLabels, rail }: Props) {
   const [draft, setDraft] = useState<string>(() =>
     typeof window !== "undefined" ? sessionStorage.getItem(STORAGE_KEY) || "" : "",
   );
@@ -47,9 +48,15 @@ export default function AskStep({ question, history, loading, error, onAnswer, o
 
       <div className="mb-5 flex items-baseline justify-between">
         <p className="text-[13px] text-ink-700">
-          第 {round} 问
-          {question?.dimension && (
-            <span className="text-ink-700"> · {dimensionLabels[question.dimension] || question.dimension}</span>
+          {pending === "report" ? (
+            "正在整理报告"
+          ) : (
+            <>
+              第 {round} 问
+              {question?.dimension && (
+                <span className="text-ink-700"> · {dimensionLabels[question.dimension] || question.dimension}</span>
+              )}
+            </>
           )}
         </p>
         <p className="text-[13px] text-ink-700">最多 {MAX_ROUNDS} 问</p>
@@ -84,7 +91,9 @@ export default function AskStep({ question, history, loading, error, onAnswer, o
               )}
             </>
           ) : (
-            <p className="text-[15px] text-ink-700">老师在想下一个问题…</p>
+            <p className="text-[15px] text-ink-700">
+              {pending === "report" ? "正在根据你的回答整理漏洞清单和下一轮建议…" : "老师在想下一个问题…"}
+            </p>
           )}
         </div>
       </div>

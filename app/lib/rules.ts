@@ -3,6 +3,8 @@
 
 export const PROMPT_VERSION = "v1";
 
+export const MAX_ROUNDS = 6;
+
 export type Dimension = "A_背景" | "B_贡献" | "C_口径" | "D_归因边界";
 
 export const DIMENSIONS: { id: Dimension; label: string; attack: string }[] = [

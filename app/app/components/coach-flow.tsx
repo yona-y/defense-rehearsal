@@ -7,7 +7,7 @@ import AskStep from "./ask-step";
 import ReportStep, { type ReportData } from "./report-step";
 import StepRail from "./step-rail";
 import type { Block, TurnInput } from "@/lib/prompt";
-import { DIMENSIONS } from "@/lib/rules";
+import { DIMENSIONS, MAX_ROUNDS } from "@/lib/rules";
 
 type Stage = "input" | "blocks" | "ask" | "report";
 
@@ -39,6 +39,7 @@ export default function CoachFlow() {
   const [selectedBlocks, setSelectedBlocks] = useState<Block[]>([]);
   const [history, setHistory] = useState<TurnInput[]>([]);
   const [question, setQuestion] = useState<Question | null>(null);
+  const [pending, setPending] = useState<"question" | "report">("question");
   const [report, setReport] = useState<ReportData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -86,6 +87,7 @@ export default function CoachFlow() {
 
   const runReport = useCallback(
     async (hist: TurnInput[], mat: string, imgs: string[]) => {
+      setPending("report");
       setLoading(true);
       setError("");
       try {
@@ -115,10 +117,11 @@ export default function CoachFlow() {
   const askNext = useCallback(
     async (hist: TurnInput[], mat: string, imgs: string[], sel: Block[]) => {
       const round = hist.length + 1;
-      if (round > 6) {
+      if (round > MAX_ROUNDS) {
         await runReport(hist, mat, imgs);
         return;
       }
+      setPending("question");
       setLoading(true);
       setError("");
       try {
@@ -154,6 +157,7 @@ export default function CoachFlow() {
       setSelectedBlocks(sel);
       setHistory([]);
       setQuestion(null);
+      setPending("question");
       setStage("ask");
       void askNext([], material, images, sel);
     },
@@ -196,6 +200,7 @@ export default function CoachFlow() {
     setSelectedBlocks([]);
     setHistory([]);
     setQuestion(null);
+    setPending("question");
     setReport(null);
     setError("");
   }, []);
@@ -221,6 +226,7 @@ export default function CoachFlow() {
       <AskStep
         question={question}
         history={history}
+        pending={pending}
         loading={loading}
         error={error}
         onAnswer={handleAnswer}
