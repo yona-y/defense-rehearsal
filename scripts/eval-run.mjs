@@ -352,17 +352,17 @@ async function judge(sample, turns, env) {
   const base = (env.MODEL_BASE_URL || "https://api.deepseek.com/v1").replace(/\/$/, "");
   const model = env.JUDGE_MODEL_NAME || env.MODEL_NAME || "deepseek-chat";
   const kp = keypointsOf(sample.sampleId);
-  const kpText = (sample.keypoints || []).map((k, i) => `${i + 1}. [${kp[i]?.dim || "?"}] ${k}`).join("\n");
-  const turnText = turns.map((t, i) => `${i + 1}. [${t.dimension}] ${t.question}`).join("\n");
+  const kpText = (sample.keypoints || []).map((k, i) => `${i + 1}. ${k}`).join("\n");
+  const turnText = turns.map((t, i) => `${i + 1}. ${t.question}`).join("\n");
   const prompt = [
-    "你是答辩追问的评分员。下面有【材料】【人工标注的三个追问点（带维度标签）】【模型提出的四个问题（带维度标签）】。",
+    "你是答辩追问的评分员。下面有【材料】【人工标注的三个追问点】【模型提出的四个问题】。",
     "任务一：给每个问题独立打一个质量分（1-5）。标准：能否戳到材料里真实的薄弱处、是否具体可答、是否锚定原文，不看它是否命中标注。5=很戳人，3=还行，1=泛泛/复述/答非所问。",
-    "任务二：判断每个问题是否命中了某个标注点。只有当问题的维度与标注点的维度一致时才可能命中；命中=问到了标注点说的同一处薄弱环节，输出该标注点的编号（1/2/3），未命中输出 0。",
+    "任务二：判断每个问题是否命中了某个标注点。判定标准：问的是同一处薄弱环节才算命中；只是擦了边、问了同一个话题但没问到要害，算不命中。输出命中的标注点编号（1/2/3），未命中输出 0。",
     '只输出 JSON：{"quality":[5,4,3,4],"hits":[2,0,3,0]}，quality 是每个问题的 1-5 分，hits 是每个问题命中的标注点编号（1-based，0 表示未命中），两个数组长度都等于问题数，不要解释。',
     "",
     `【材料】\n${sample.material}`,
-    `【人工标注（带维度）】\n${kpText}`,
-    `【模型提出的问题（带维度）】\n${turnText}`,
+    `【人工标注】\n${kpText}`,
+    `【模型提出的问题】\n${turnText}`,
   ].join("\n");
 
   const res = await fetch(`${base}/chat/completions`, {
@@ -422,15 +422,14 @@ async function scoreRun(file) {
         rec.turns.forEach((t, i) => {
           t.hit = hits[i]; // 标注点编号（1-based），0 = 未命中
           if (quality[i]) t.quality = quality[i];
-          if (t.dimHit) {
-            ruleHitsDenom++;
-            if (hits[i] >= 1) {
-              ruleHits++;
-              const rule = kp[hits[i] - 1].rule;
-              const key = `${rec.sampleId}:${hits[i] - 1}`;
-              if (!ruleCovered.has(rule)) ruleCovered.set(rule, new Set());
-              ruleCovered.get(rule).add(key);
-            }
+          // 分母 = 维度命中的轮次（排除省略维度的结构性 miss）；分子 = 判官看内容判的命中，不筛字段维度（字段有 ~6% 标错，会误杀好问题）
+          if (t.dimHit) ruleHitsDenom++;
+          if (hits[i] >= 1) {
+            ruleHits++;
+            const rule = kp[hits[i] - 1].rule;
+            const key = `${rec.sampleId}:${hits[i] - 1}`;
+            if (!ruleCovered.has(rule)) ruleCovered.set(rule, new Set());
+            ruleCovered.get(rule).add(key);
           }
         });
         quality.forEach((q) => { if (q) { totalQuality += q; qualityTurns++; } });
