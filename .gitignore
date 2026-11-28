@@ -22,3 +22,7 @@ Thumbs.db
 
 # Playwright MCP 测试产物（截图/snapshot/console log）
 .playwright-mcp/
+
+# WorkBuddy「发布为应用」本地状态，不进仓库
+.wbapp_*.genie
+.workbuddy/
