@@ -11,7 +11,11 @@ app/.env.local
 
 .claude/settings.local.json
 
-04-evals/runs/
+# 评测跑批结果：放行 jsonl（原始记录）与打分摘要，忽略指标中间稿和 MOCK 自检产物
+04-evals/runs/*
+!04-evals/runs/*.jsonl
+!04-evals/runs/*-打分.md
+04-evals/runs/*MOCK*
 *.log
 npm-debug.log*
 .DS_Store
