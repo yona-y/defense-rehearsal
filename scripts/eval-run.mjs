@@ -265,16 +265,16 @@ async function runBatch(opts) {
     "",
     `样本 ${records.length} 条 · 轮次 ${m.turns} 条 · 失败 ${failed} 条`,
     "",
-    "| 版本 | 命中率 | 引用率 | 重复率 | 可操作性 |",
-    "|---|---|---|---|---|",
-    `| ${opts.version}${opts.mock ? " MOCK" : ""} | 待判官 | ${(m.quoteRate * 100).toFixed(1)}% | ${(m.repeatRate * 100).toFixed(1)}% | 三人盲评 |`,
+    "| 版本 | 命中率 | 追问质量 | 引用率 | 重复率 | 可操作性 |",
+    "|---|---|---|---|---|---|",
+    `| ${opts.version}${opts.mock ? " MOCK" : ""} | 待判官 | 待判官 | ${(m.quoteRate * 100).toFixed(1)}% | ${(m.repeatRate * 100).toFixed(1)}% | 三人盲评 |`,
     "",
-    "命中率需要用 `--score` 跑判官；可操作性按手册要求三人盲评，脚本不代劳。",
+    "命中率与追问质量需要用 `--score` 跑判官；可操作性按手册要求三人盲评，脚本不代劳。",
   ].join("\n") + "\n");
 
   console.log(`\n原始记录：${path.relative(ROOT, file)}`);
   console.log(`指标摘要：${path.relative(ROOT, md)}`);
-  console.log(`| ${opts.version} | 待判官 | ${(m.quoteRate * 100).toFixed(1)}% | ${(m.repeatRate * 100).toFixed(1)}% | 三人盲评 |`);
+  console.log(`| ${opts.version} | 待判官 | 待判官 | ${(m.quoteRate * 100).toFixed(1)}% | ${(m.repeatRate * 100).toFixed(1)}% | 三人盲评 |`);
   if (failed) console.log(`\n注意：${failed} 条失败，先看错误信息，不要直接拿这批数字当基线。`);
 }
 
@@ -298,8 +298,9 @@ async function judge(sample, turns, env) {
   const model = env.JUDGE_MODEL_NAME || env.MODEL_NAME || "deepseek-chat";
   const prompt = [
     "你是答辩追问的评分员。下面有【材料】【人工标注的三个关键追问点】【模型提出的四个问题】。",
-    "逐条判断每个问题是否命中了任一标注点。判定标准：问的是同一处薄弱环节才算命中；只是擦了边、问了同一个话题但没问到要害，算不命中。",
-    '只输出 JSON：{"hits":[true,false,false,true]}，长度必须等于问题数，不要解释。',
+    "任务一：逐条判断每个问题是否命中了任一标注点。判定标准：问的是同一处薄弱环节才算命中；只是擦了边、问了同一个话题但没问到要害，算不命中。",
+    "任务二：给每个问题独立打一个质量分（1-5）。标准：能否戳到材料里真实的薄弱处、是否具体可答、是否锚定原文，不看它是否命中标注。5=很戳人，3=还行，1=泛泛/复述/答非所问。",
+    '只输出 JSON：{"hits":[true,false,false,true],"quality":[5,4,3,4]}，两个数组长度都等于问题数，不要解释。',
     "",
     `【材料】\n${sample.material}`,
     `【人工标注】\n${sample.keypoints.map((k, i) => `${i + 1}. ${k}`).join("\n")}`,
@@ -316,7 +317,10 @@ async function judge(sample, turns, env) {
   const text = data.choices?.[0]?.message?.content ?? "";
   const parsed = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
   if (!Array.isArray(parsed.hits)) throw new Error("判官没有返回 hits 数组");
-  return parsed.hits.map(Boolean);
+  const quality = Array.isArray(parsed.quality)
+    ? parsed.quality.map((q) => { const n = Number(q); return Number.isFinite(n) ? Math.min(5, Math.max(1, n)) : 0; })
+    : [];
+  return { hits: parsed.hits.map(Boolean), quality };
 }
 
 async function scoreRun(file) {
@@ -325,7 +329,7 @@ async function scoreRun(file) {
   const env = readEnvLocal();
   const records = lines.map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
 
-  let totalTurns = 0, totalHits = 0, quoted = 0, repeats = 0, judged = 0;
+  let totalTurns = 0, totalHits = 0, quoted = 0, repeats = 0, judged = 0, totalQuality = 0, qualityTurns = 0;
   const scored = [];
 
   for (const rec of records) {
@@ -341,9 +345,10 @@ async function scoreRun(file) {
     });
     if (rec.keypoints && rec.keypoints.length) {
       try {
-        const hits = await judge(rec, rec.turns, env);
-        rec.turns.forEach((t, i) => { t.hit = !!hits[i]; });
+        const { hits, quality } = await judge(rec, rec.turns, env);
+        rec.turns.forEach((t, i) => { t.hit = !!hits[i]; if (quality[i]) t.quality = quality[i]; });
         totalHits += hits.filter(Boolean).length;
+        quality.forEach((q) => { if (q) { totalQuality += q; qualityTurns++; } });
         judged++;
       } catch (e) {
         console.error(`  ! ${rec.sampleId} 判官失败：${e.message}`);
@@ -354,21 +359,22 @@ async function scoreRun(file) {
 
   const version = scored[0]?.promptVersion || path.basename(file);
   const hitRate = judged ? totalHits / totalTurns : null;
+  const quality = qualityTurns ? (totalQuality / qualityTurns).toFixed(2) : "未判";
   const md = file.replace(/\.jsonl$/, "-打分.md");
   fs.writeFileSync(md, [
     `# ${version} 打分结果`,
     "",
     `样本 ${scored.length} 条 · 判官覆盖 ${judged} 条 · 轮次 ${totalTurns} 条`,
     "",
-    "| 版本 | 命中率 | 引用率 | 重复率 | 可操作性 |",
-    "|---|---|---|---|---|",
-    `| ${version} | ${hitRate === null ? "未判" : (hitRate * 100).toFixed(1) + "%"} | ${(quoted / Math.max(totalTurns, 1) * 100).toFixed(1)}% | ${(repeats / Math.max(totalTurns, 1) * 100).toFixed(1)}% | 三人盲评 |`,
+    "| 版本 | 命中率 | 追问质量 | 引用率 | 重复率 | 可操作性 |",
+    "|---|---|---|---|---|---|",
+    `| ${version} | ${hitRate === null ? "未判" : (hitRate * 100).toFixed(1) + "%"} | ${quality} | ${(quoted / Math.max(totalTurns, 1) * 100).toFixed(1)}% | ${(repeats / Math.max(totalTurns, 1) * 100).toFixed(1)}% | 三人盲评 |`,
     "",
     "把上面这行粘进 `04-evals/指标对比.md`。",
   ].join("\n") + "\n");
   fs.writeFileSync(file, scored.map((r) => JSON.stringify(r)).join("\n") + "\n");
 
-  console.log(`| ${version} | ${hitRate === null ? "未判" : (hitRate * 100).toFixed(1) + "%"} | ${(quoted / Math.max(totalTurns, 1) * 100).toFixed(1)}% | ${(repeats / Math.max(totalTurns, 1) * 100).toFixed(1)}% | 三人盲评 |`);
+  console.log(`| ${version} | ${hitRate === null ? "未判" : (hitRate * 100).toFixed(1) + "%"} | ${quality} | ${(quoted / Math.max(totalTurns, 1) * 100).toFixed(1)}% | ${(repeats / Math.max(totalTurns, 1) * 100).toFixed(1)}% | 三人盲评 |`);
   console.log(`明细已写回 ${path.relative(ROOT, file)}，摘要 ${path.relative(ROOT, md)}`);
 }
 
