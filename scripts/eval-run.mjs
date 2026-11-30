@@ -372,9 +372,13 @@ async function judge(sample, turns, env) {
   const turnText = turns.map((t, i) => `${i + 1}. ${t.question}`).join("\n");
   const prompt = [
     `你是答辩追问的评分员。下面有【材料】【人工标注的 ${kp.length} 个追问点】【模型提出的 ${turns.length} 个问题】。`,
-    "任务一：给每个问题独立打一个质量分（1-5）。标准：能否戳到材料里真实的薄弱处、是否具体可答、是否锚定原文，不看它是否命中标注。5=很戳人，3=还行，1=泛泛/复述/答非所问。",
+    "任务一：给每个问题在三个维度上各打一个 1-5 分，不看它是否命中标注。",
+    "- 针对性（是否戳到材料里具体的东西）：5=指到具体一句话/一个数字/一处缺失并能引用原句；3=问到了材料里某个事实；1=换个项目也能问、没指向这份材料。",
+    "- 有效性（用户答这一问是否暴露薄弱）：5=答不上来或答完发现「这里确实没做」；3=需要想一下才答；1=答完没变化、走过场。",
+    "- 可操作性（是否给出补法）：5=缺口+具体补法（补哪个实验/哪句说明/怎么改表述）；3=指出了缺口在哪；1=只提问题没给方向。",
+    "中间 2、4 分落在相邻锚点之间自行判断。",
     `任务二：判断每个问题是否命中了某个标注点。判定标准：问的是同一处薄弱环节才算命中；只是擦了边、问了同一个话题但没问到要害，算不命中。输出命中的标注点编号（1-${kp.length}），未命中输出 0。`,
-    `只输出 JSON：{"quality":[...],"hits":[...]}，quality 是每个问题的 1-5 分，hits 是每个问题命中的标注点编号（1-based，0 表示未命中），两个数组长度都等于问题数（${turns.length}），不要解释。`,
+    `只输出 JSON：{"quality":{"targeting":[...],"effectiveness":[...],"actionability":[...]},"hits":[...]}。targeting/effectiveness/actionability 分别是每个问题在针对性/有效性/可操作性上的 1-5 分，hits 是每个问题命中的标注点编号（1-based，0 表示未命中），四个数组长度都等于问题数（${turns.length}），不要解释。`,
     "",
     `【材料】\n${sample.material}`,
     `【人工标注】\n${kpText}`,
@@ -394,9 +398,13 @@ async function judge(sample, turns, env) {
       const text = data.choices?.[0]?.message?.content ?? "";
       const parsed = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
       if (!Array.isArray(parsed.hits)) throw new Error("判官没有返回 hits 数组");
-      const quality = Array.isArray(parsed.quality)
-        ? parsed.quality.map((q) => { const n = Number(q); return Number.isFinite(n) ? Math.min(5, Math.max(1, n)) : 0; })
-        : [];
+      const q = parsed.quality && typeof parsed.quality === "object" ? parsed.quality : {};
+      const clampArr = (arr) => (Array.isArray(arr) ? arr.map((x) => { const n = Number(x); return Number.isFinite(n) ? Math.min(5, Math.max(1, n)) : 0; }) : []);
+      const quality = {
+        targeting: clampArr(q.targeting),
+        effectiveness: clampArr(q.effectiveness),
+        actionability: clampArr(q.actionability),
+      };
       const hits = parsed.hits.map((h) => {
         const n = Number(h);
         return Number.isInteger(n) && n >= 1 && n <= kp.length ? n : 0;
@@ -416,7 +424,9 @@ async function scoreRun(file) {
   const env = readEnvLocal();
   const records = lines.map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
 
-  let totalTurns = 0, quoted = 0, repeats = 0, judged = 0, totalQuality = 0, qualityTurns = 0;
+  let totalTurns = 0, quoted = 0, repeats = 0, judged = 0;
+  const dimSums = { targeting: 0, effectiveness: 0, actionability: 0 };
+  const dimCounts = { targeting: 0, effectiveness: 0, actionability: 0 };
   let recallHits = 0, recallTotal = 0;
   const dimHitSet = new Set(), dimTotalSet = new Set();
   const ruleCovered = new Map(); // rule -> Set("sampleId:kpIndex")
@@ -444,7 +454,9 @@ async function scoreRun(file) {
         const hitSet = new Set();
         rec.turns.forEach((t, i) => {
           t.hit = hits[i]; // 标注点编号（1-based），0 = 未命中
-          if (quality[i]) t.quality = quality[i];
+          if (quality.targeting[i] || quality.effectiveness[i] || quality.actionability[i]) {
+            t.quality = { targeting: quality.targeting[i], effectiveness: quality.effectiveness[i], actionability: quality.actionability[i] };
+          }
           if (hits[i] >= 1) {
             hitSet.add(hits[i]);
             const rule = kp[hits[i] - 1].rule;
@@ -455,7 +467,9 @@ async function scoreRun(file) {
         });
         recallHits += hitSet.size;
         for (const h of hitSet) dimHitSet.add(`${rec.sampleId}:${kp[h - 1].dim}`);
-        quality.forEach((q) => { if (q) { totalQuality += q; qualityTurns++; } });
+        ["targeting", "effectiveness", "actionability"].forEach((dim) => {
+          quality[dim].forEach((q) => { if (q) { dimSums[dim] += q; dimCounts[dim]++; } });
+        });
         judged++;
       } catch (e) {
         console.error(`  ! ${rec.sampleId} 判官失败：${e.message}`);
@@ -467,7 +481,13 @@ async function scoreRun(file) {
   const version = scored[0]?.promptVersion || path.basename(file);
   const recallRate = recallTotal ? recallHits / recallTotal : null;
   const dimRate = dimTotalSet.size ? dimHitSet.size / dimTotalSet.size : null;
-  const quality = qualityTurns ? (totalQuality / qualityTurns).toFixed(2) : "未判";
+  const dimAvg = {};
+  ["targeting", "effectiveness", "actionability"].forEach((d) => {
+    dimAvg[d] = dimCounts[d] ? (dimSums[d] / dimCounts[d]) : null;
+  });
+  const quality = (dimAvg.targeting != null && dimAvg.effectiveness != null && dimAvg.actionability != null)
+    ? ((dimAvg.targeting + dimAvg.effectiveness + dimAvg.actionability) / 3).toFixed(2)
+    : "未判";
   const quoteRate = (quoted / Math.max(totalTurns, 1) * 100).toFixed(1);
   const repeatRate = (repeats / Math.max(totalTurns, 1) * 100).toFixed(1);
 
@@ -488,6 +508,12 @@ async function scoreRun(file) {
     `| ${version} | ${recallRate === null ? "未判" : (recallRate * 100).toFixed(1) + "%"} | ${dimRate === null ? "未判" : (dimRate * 100).toFixed(1) + "%"} | ${quality} | ${quoteRate}% | ${repeatRate}% | 三人盲评 |`,
     "",
     "把上面这行粘进 `04-evals/指标对比.md`。",
+    "",
+    "## 三维诊断（分维度定性：看产品针对性/有效性/可操作性强弱）",
+    "",
+    "| 针对性 | 有效性 | 可操作性 |",
+    "|---|---|---|",
+    `| ${dimAvg.targeting == null ? "未判" : dimAvg.targeting.toFixed(2)} | ${dimAvg.effectiveness == null ? "未判" : dimAvg.effectiveness.toFixed(2)} | ${dimAvg.actionability == null ? "未判" : dimAvg.actionability.toFixed(2)} |`,
     "",
     "## 分规则诊断（规则级覆盖只作诊断：发现哪个规则系统性漏问）",
     "",
