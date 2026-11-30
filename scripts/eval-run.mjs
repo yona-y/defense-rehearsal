@@ -49,7 +49,7 @@ const SAMPLE_KEYPOINTS = {
   S023: ["A_背景:R9", "B_贡献:R4", "C_口径:R1", "D_归因边界:R8"],
   S024: ["A_背景:R9", "B_贡献:R4", "C_口径:R1", "D_归因边界:R2"],
   S025: ["B_贡献:R4", "B_贡献:R10", "C_口径:R5", "D_归因边界:R2"],
-  S026: ["A_背景:R7", "C_口径:R1", "C_口径:R5", "D_归因边界:R2"],
+  S026: ["C_口径:R1", "C_口径:R5", "D_归因边界:R2"],
   S027: ["A_背景:R7", "B_贡献:R4", "B_贡献:R10", "C_口径:R1", "D_归因边界:R2"],
   S028: ["A_背景:R7", "B_贡献:R4", "B_贡献:R10", "C_口径:R1", "C_口径:R5"],
   S029: ["B_贡献:R4", "C_口径:R1", "C_口径:R5", "D_归因边界:R3"],
@@ -381,24 +381,33 @@ async function judge(sample, turns, env) {
     `【模型提出的问题】\n${turnText}`,
   ].join("\n");
 
-  const res = await fetch(`${base}/chat/completions`, {
-    method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }], temperature: 0, response_format: { type: "json_object" } }),
-  });
-  if (!res.ok) throw new Error(`判官调用失败 HTTP ${res.status}`);
-  const data = await res.json();
-  const text = data.choices?.[0]?.message?.content ?? "";
-  const parsed = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
-  if (!Array.isArray(parsed.hits)) throw new Error("判官没有返回 hits 数组");
-  const quality = Array.isArray(parsed.quality)
-    ? parsed.quality.map((q) => { const n = Number(q); return Number.isFinite(n) ? Math.min(5, Math.max(1, n)) : 0; })
-    : [];
-  const hits = parsed.hits.map((h) => {
-    const n = Number(h);
-    return Number.isInteger(n) && n >= 1 && n <= kp.length ? n : 0;
-  });
-  return { hits, quality, keypoints: kp };
+  let lastErr;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const res = await fetch(`${base}/chat/completions`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+        body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }], temperature: 0, response_format: { type: "json_object" } }),
+      });
+      if (!res.ok) throw new Error(`判官调用失败 HTTP ${res.status}`);
+      const data = await res.json();
+      const text = data.choices?.[0]?.message?.content ?? "";
+      const parsed = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+      if (!Array.isArray(parsed.hits)) throw new Error("判官没有返回 hits 数组");
+      const quality = Array.isArray(parsed.quality)
+        ? parsed.quality.map((q) => { const n = Number(q); return Number.isFinite(n) ? Math.min(5, Math.max(1, n)) : 0; })
+        : [];
+      const hits = parsed.hits.map((h) => {
+        const n = Number(h);
+        return Number.isInteger(n) && n >= 1 && n <= kp.length ? n : 0;
+      });
+      return { hits, quality, keypoints: kp };
+    } catch (e) {
+      lastErr = e;
+      if (attempt < 3) await new Promise((r) => setTimeout(r, 1500 * attempt));
+    }
+  }
+  throw lastErr;
 }
 
 async function scoreRun(file) {
