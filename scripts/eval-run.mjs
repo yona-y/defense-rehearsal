@@ -375,10 +375,11 @@ async function judge(sample, turns, env) {
     "任务一：给每个问题在三个维度上各打一个 1-5 分，不看它是否命中标注。",
     "- 针对性（是否戳到材料里具体的东西）：5=指到具体一句话/一个数字/一处缺失并能引用原句；3=问到了材料里某个事实；1=换个项目也能问、没指向这份材料。",
     "- 有效性（用户答这一问是否暴露薄弱）：5=答不上来或答完发现「这里确实没做」；3=需要想一下才答；1=答完没变化、走过场。",
-    "- 可操作性（是否给出补法）：5=缺口+具体补法（补哪个实验/哪句说明/怎么改表述）；3=指出了缺口在哪；1=只提问题没给方向。",
+    "- 穿透力（问得够不够狠、能不能被「还行/差不多」糊弄过去）：5=逼出具体口径/对照/边界，问法对标答辩老师真实追问（如「这个 5% 是最大误差还是平均误差」「跟最简单的 baseline 比好在哪里」「哪些是你操作、哪些是系统自动的」）；3=问到了具体点但留了糊弄空间（能答「大概是/差不多」应付）；1=泛泛自评题（「你觉得怎么样」「可靠吗」「有什么优势」），完全能糊弄。",
+    "- 刻度上限：5 分对标答辩老师真实追问力度，不是论文审稿/盲审级别；超过老师力度不加分。",
     "中间 2、4 分落在相邻锚点之间自行判断。",
     `任务二：判断每个问题是否命中了某个标注点。判定标准：问的是同一处薄弱环节才算命中；只是擦了边、问了同一个话题但没问到要害，算不命中。输出命中的标注点编号（1-${kp.length}），未命中输出 0。`,
-    `只输出 JSON：{"quality":{"targeting":[...],"effectiveness":[...],"actionability":[...]},"hits":[...]}。targeting/effectiveness/actionability 分别是每个问题在针对性/有效性/可操作性上的 1-5 分，hits 是每个问题命中的标注点编号（1-based，0 表示未命中），四个数组长度都等于问题数（${turns.length}），不要解释。`,
+    `只输出 JSON：{"quality":{"targeting":[...],"effectiveness":[...],"piercing":[...]},"hits":[...]}。targeting/effectiveness/piercing 分别是每个问题在针对性/有效性/穿透力上的 1-5 分，hits 是每个问题命中的标注点编号（1-based，0 表示未命中），四个数组长度都等于问题数（${turns.length}），不要解释。`,
     "",
     `【材料】\n${sample.material}`,
     `【人工标注】\n${kpText}`,
@@ -403,7 +404,7 @@ async function judge(sample, turns, env) {
       const quality = {
         targeting: clampArr(q.targeting),
         effectiveness: clampArr(q.effectiveness),
-        actionability: clampArr(q.actionability),
+        piercing: clampArr(q.piercing ?? q.actionability),
       };
       const hits = parsed.hits.map((h) => {
         const n = Number(h);
@@ -418,15 +419,16 @@ async function judge(sample, turns, env) {
   throw lastErr;
 }
 
-async function scoreRun(file) {
+async function scoreRun(file, opts = {}) {
   if (!fs.existsSync(file)) throw new Error(`找不到 ${file}`);
   const lines = fs.readFileSync(file, "utf8").split(/\r?\n/).filter(Boolean);
   const env = readEnvLocal();
-  const records = lines.map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+  let records = lines.map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+  if (opts.limit > 0) records = records.slice(0, opts.limit);
 
   let totalTurns = 0, quoted = 0, repeats = 0, judged = 0;
-  const dimSums = { targeting: 0, effectiveness: 0, actionability: 0 };
-  const dimCounts = { targeting: 0, effectiveness: 0, actionability: 0 };
+  const dimSums = { targeting: 0, effectiveness: 0, piercing: 0 };
+  const dimCounts = { targeting: 0, effectiveness: 0, piercing: 0 };
   let recallHits = 0, recallTotal = 0;
   const dimHitSet = new Set(), dimTotalSet = new Set();
   const ruleCovered = new Map(); // rule -> Set("sampleId:kpIndex")
@@ -454,8 +456,8 @@ async function scoreRun(file) {
         const hitSet = new Set();
         rec.turns.forEach((t, i) => {
           t.hit = hits[i]; // 标注点编号（1-based），0 = 未命中
-          if (quality.targeting[i] || quality.effectiveness[i] || quality.actionability[i]) {
-            t.quality = { targeting: quality.targeting[i], effectiveness: quality.effectiveness[i], actionability: quality.actionability[i] };
+          if (quality.targeting[i] || quality.effectiveness[i] || quality.piercing[i]) {
+            t.quality = { targeting: quality.targeting[i], effectiveness: quality.effectiveness[i], piercing: quality.piercing[i] };
           }
           if (hits[i] >= 1) {
             hitSet.add(hits[i]);
@@ -467,7 +469,7 @@ async function scoreRun(file) {
         });
         recallHits += hitSet.size;
         for (const h of hitSet) dimHitSet.add(`${rec.sampleId}:${kp[h - 1].dim}`);
-        ["targeting", "effectiveness", "actionability"].forEach((dim) => {
+        ["targeting", "effectiveness", "piercing"].forEach((dim) => {
           quality[dim].forEach((q) => { if (q) { dimSums[dim] += q; dimCounts[dim]++; } });
         });
         judged++;
@@ -482,11 +484,11 @@ async function scoreRun(file) {
   const recallRate = recallTotal ? recallHits / recallTotal : null;
   const dimRate = dimTotalSet.size ? dimHitSet.size / dimTotalSet.size : null;
   const dimAvg = {};
-  ["targeting", "effectiveness", "actionability"].forEach((d) => {
+  ["targeting", "effectiveness", "piercing"].forEach((d) => {
     dimAvg[d] = dimCounts[d] ? (dimSums[d] / dimCounts[d]) : null;
   });
-  const quality = (dimAvg.targeting != null && dimAvg.effectiveness != null && dimAvg.actionability != null)
-    ? ((dimAvg.targeting + dimAvg.effectiveness + dimAvg.actionability) / 3).toFixed(2)
+  const quality = (dimAvg.targeting != null && dimAvg.effectiveness != null && dimAvg.piercing != null)
+    ? ((dimAvg.targeting + dimAvg.effectiveness + dimAvg.piercing) / 3).toFixed(2)
     : "未判";
   const quoteRate = (quoted / Math.max(totalTurns, 1) * 100).toFixed(1);
   const repeatRate = (repeats / Math.max(totalTurns, 1) * 100).toFixed(1);
@@ -497,9 +499,10 @@ async function scoreRun(file) {
     return `| ${rule} | ${covered} / ${total} |`;
   }).join("\n");
 
-  const md = file.replace(/\.jsonl$/, "-打分.md");
+  const base = opts.limit > 0 ? file.replace(/\.jsonl$/, `-sample${opts.limit}.jsonl`) : file;
+  const md = base.replace(/\.jsonl$/, "-打分.md");
   fs.writeFileSync(md, [
-    `# ${version} 打分结果（口径 v3：召回率 + 维度覆盖 + 追问质量）`,
+    `# ${version} 打分结果（口径 v4：召回率 + 维度覆盖 + 追问质量；第三维为穿透力，与 v3 的可操作性口径不可比）`,
     "",
     `样本 ${scored.length} 条 · 判官覆盖 ${judged} 条 · 标注点 ${recallTotal} 条 · 轮次 ${totalTurns} 条`,
     "",
@@ -509,11 +512,11 @@ async function scoreRun(file) {
     "",
     "把上面这行粘进 `04-evals/指标对比.md`。",
     "",
-    "## 三维诊断（分维度定性：看产品针对性/有效性/可操作性强弱）",
+    "## 三维诊断（分维度定性：看产品针对性/有效性/穿透力强弱）",
     "",
-    "| 针对性 | 有效性 | 可操作性 |",
+    "| 针对性 | 有效性 | 穿透力 |",
     "|---|---|---|",
-    `| ${dimAvg.targeting == null ? "未判" : dimAvg.targeting.toFixed(2)} | ${dimAvg.effectiveness == null ? "未判" : dimAvg.effectiveness.toFixed(2)} | ${dimAvg.actionability == null ? "未判" : dimAvg.actionability.toFixed(2)} |`,
+    `| ${dimAvg.targeting == null ? "未判" : dimAvg.targeting.toFixed(2)} | ${dimAvg.effectiveness == null ? "未判" : dimAvg.effectiveness.toFixed(2)} | ${dimAvg.piercing == null ? "未判" : dimAvg.piercing.toFixed(2)} |`,
     "",
     "## 分规则诊断（规则级覆盖只作诊断：发现哪个规则系统性漏问）",
     "",
@@ -521,16 +524,16 @@ async function scoreRun(file) {
     "|---|---|",
     ruleRows,
   ].join("\n") + "\n");
-  fs.writeFileSync(file, scored.map((r) => JSON.stringify(r)).join("\n") + "\n");
+  fs.writeFileSync(base, scored.map((r) => JSON.stringify(r)).join("\n") + "\n");
 
   console.log(`| ${version} | ${recallRate === null ? "未判" : (recallRate * 100).toFixed(1) + "%"} | ${dimRate === null ? "未判" : (dimRate * 100).toFixed(1) + "%"} | ${quality} | ${quoteRate}% | ${repeatRate}% | 三人盲评 |`);
   console.log(`分规则诊断：${[...ruleTotal.keys()].sort().map((r) => `${r} ${ruleCovered.get(r)?.size || 0}/${ruleTotal.get(r)}`).join("，")}`);
-  console.log(`明细已写回 ${path.relative(ROOT, file)}，摘要 ${path.relative(ROOT, md)}`);
+  console.log(`明细已写回 ${path.relative(ROOT, base)}，摘要 ${path.relative(ROOT, md)}`);
 }
 
 const opts = parseArgs(process.argv.slice(2));
 try {
-  if (opts.score) await scoreRun(path.resolve(ROOT, opts.score));
+  if (opts.score) await scoreRun(path.resolve(ROOT, opts.score), opts);
   else await runBatch(opts);
 } catch (e) {
   console.error("失败：" + (e.message || e));
