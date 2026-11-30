@@ -1,7 +1,7 @@
 // 追问规则 · v1 —— 与 03-prd/追问规则清单.md 同步
 // 改这里之前先改 md，再同步过来；两边条目数必须相等（当前 10 条）。
 
-export const PROMPT_VERSION = "v2";
+export const PROMPT_VERSION = "v3";
 
 export const MAX_ROUNDS = 6;
 
