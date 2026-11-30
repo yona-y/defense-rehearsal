@@ -24,46 +24,46 @@ const DIMENSIONS = new Set(["A_背景", "B_贡献", "C_口径", "D_归因边界"
 // 来源：04-evals/测评集设计矩阵.md（v1 拍板通过）。命中率放宽到维度级、规则级降级为诊断后，
 // 维度命中由脚本比对 turn.dimension ∈ 本表维度集合，规则命中仍由判官判。
 const SAMPLE_KEYPOINTS = {
-  S001: ["B_贡献:R4", "C_口径:R1", "D_归因边界:R2"],
-  S002: ["A_背景:R7", "C_口径:R1", "D_归因边界:R2"],
-  S003: ["A_背景:R7", "B_贡献:R4", "D_归因边界:R2"],
-  S004: ["A_背景:R7", "B_贡献:R4", "C_口径:R1"],
-  S005: ["B_贡献:R10", "C_口径:R5", "D_归因边界:R8"],
+  S001: ["A_背景:R7", "B_贡献:R4", "C_口径:R1", "C_口径:R5", "D_归因边界:R2", "D_归因边界:R3"],
+  S002: ["A_背景:R7", "B_贡献:R4", "C_口径:R1", "C_口径:R5", "D_归因边界:R2", "D_归因边界:R3"],
+  S003: ["A_背景:R7", "B_贡献:R4", "C_口径:R1", "C_口径:R5", "D_归因边界:R2", "D_归因边界:R3"],
+  S004: ["A_背景:R7", "B_贡献:R4", "C_口径:R1", "C_口径:R5", "D_归因边界:R2"],
+  S005: ["B_贡献:R4", "B_贡献:R10", "C_口径:R5", "D_归因边界:R8"],
   S006: ["A_背景:R9", "C_口径:R5", "D_归因边界:R8"],
-  S007: ["A_背景:R9", "B_贡献:R10", "D_归因边界:R8"],
-  S008: ["A_背景:R9", "B_贡献:R10", "C_口径:R5"],
-  S009: ["B_贡献:R4", "C_口径:R1", "D_归因边界:R3"],
-  S010: ["A_背景:R7", "C_口径:R1", "D_归因边界:R3"],
-  S011: ["A_背景:R7", "B_贡献:R4", "D_归因边界:R3"],
-  S012: ["A_背景:R7", "B_贡献:R4", "C_口径:R1"],
-  S013: ["B_贡献:R4", "C_口径:R1", "D_归因边界:R2"],
-  S014: ["A_背景:R9", "C_口径:R1", "D_归因边界:R2"],
-  S015: ["A_背景:R9", "B_贡献:R4", "D_归因边界:R2"],
-  S016: ["A_背景:R9", "B_贡献:R4", "C_口径:R1"],
-  S017: ["B_贡献:R10", "C_口径:R5", "D_归因边界:R3"],
-  S018: ["A_背景:R7", "C_口径:R5", "D_归因边界:R3"],
-  S019: ["A_背景:R7", "B_贡献:R10", "D_归因边界:R3"],
-  S020: ["A_背景:R7", "B_贡献:R10", "C_口径:R5"],
+  S007: ["A_背景:R9", "B_贡献:R4", "B_贡献:R10", "D_归因边界:R8"],
+  S008: ["A_背景:R9", "B_贡献:R4", "B_贡献:R10", "C_口径:R1", "C_口径:R5"],
+  S009: ["B_贡献:R4", "C_口径:R1", "C_口径:R5", "D_归因边界:R3"],
+  S010: ["A_背景:R7", "C_口径:R1", "C_口径:R5", "D_归因边界:R3"],
+  S011: ["A_背景:R7", "B_贡献:R4", "C_口径:R1", "D_归因边界:R3"],
+  S012: ["A_背景:R7", "B_贡献:R4", "C_口径:R1", "D_归因边界:R3"],
+  S013: ["B_贡献:R4", "C_口径:R1", "D_归因边界:R2", "D_归因边界:R8"],
+  S014: ["A_背景:R9", "C_口径:R1", "D_归因边界:R2", "D_归因边界:R3"],
+  S015: ["A_背景:R9", "B_贡献:R4", "C_口径:R1", "D_归因边界:R2", "D_归因边界:R3"],
+  S016: ["A_背景:R9", "B_贡献:R4", "C_口径:R1", "D_归因边界:R8"],
+  S017: ["B_贡献:R4", "B_贡献:R10", "C_口径:R5", "D_归因边界:R3"],
+  S018: ["A_背景:R7", "C_口径:R1", "C_口径:R5", "D_归因边界:R3"],
+  S019: ["A_背景:R7", "B_贡献:R4", "B_贡献:R10", "C_口径:R1", "D_归因边界:R3"],
+  S020: ["A_背景:R7", "B_贡献:R10", "C_口径:R1", "C_口径:R5", "D_归因边界:R2"],
   S021: ["B_贡献:R4", "C_口径:R1", "D_归因边界:R8"],
-  S022: ["A_背景:R9", "C_口径:R1", "D_归因边界:R8"],
-  S023: ["A_背景:R9", "B_贡献:R4", "D_归因边界:R8"],
-  S024: ["A_背景:R9", "B_贡献:R4", "C_口径:R1"],
-  S025: ["B_贡献:R10", "C_口径:R5", "D_归因边界:R2"],
-  S026: ["A_背景:R7", "C_口径:R5", "D_归因边界:R2"],
-  S027: ["A_背景:R7", "B_贡献:R10", "D_归因边界:R2"],
-  S028: ["A_背景:R7", "B_贡献:R10", "C_口径:R5"],
-  S029: ["B_贡献:R4", "C_口径:R1", "D_归因边界:R3"],
-  S030: ["A_背景:R9", "C_口径:R1", "D_归因边界:R3"],
-  S031: ["A_背景:R9", "B_贡献:R4", "D_归因边界:R3"],
-  S032: ["A_背景:R9", "B_贡献:R4", "C_口径:R1"],
-  S033: ["B_贡献:R4", "C_口径:R1", "D_归因边界:R2"],
-  S034: ["A_背景:R7", "C_口径:R1", "D_归因边界:R2"],
-  S035: ["A_背景:R7", "B_贡献:R4", "D_归因边界:R2"],
-  S036: ["A_背景:R7", "B_贡献:R4", "C_口径:R1"],
-  S037: ["B_贡献:R10", "C_口径:R5", "D_归因边界:R3"],
+  S022: ["A_背景:R9", "C_口径:R1", "D_归因边界:R2", "D_归因边界:R8"],
+  S023: ["A_背景:R9", "B_贡献:R4", "C_口径:R1", "D_归因边界:R8"],
+  S024: ["A_背景:R9", "B_贡献:R4", "C_口径:R1", "D_归因边界:R2"],
+  S025: ["B_贡献:R4", "B_贡献:R10", "C_口径:R5", "D_归因边界:R2"],
+  S026: ["A_背景:R7", "C_口径:R1", "C_口径:R5", "D_归因边界:R2"],
+  S027: ["A_背景:R7", "B_贡献:R4", "B_贡献:R10", "C_口径:R1", "D_归因边界:R2"],
+  S028: ["A_背景:R7", "B_贡献:R4", "B_贡献:R10", "C_口径:R1", "C_口径:R5"],
+  S029: ["B_贡献:R4", "C_口径:R1", "C_口径:R5", "D_归因边界:R3"],
+  S030: ["A_背景:R9", "C_口径:R1", "C_口径:R5", "D_归因边界:R3"],
+  S031: ["A_背景:R9", "B_贡献:R4", "C_口径:R1", "D_归因边界:R3"],
+  S032: ["A_背景:R9", "B_贡献:R4", "C_口径:R1", "C_口径:R5", "D_归因边界:R3"],
+  S033: ["B_贡献:R4", "C_口径:R1", "D_归因边界:R2", "D_归因边界:R8"],
+  S034: ["A_背景:R7", "C_口径:R1", "D_归因边界:R2", "D_归因边界:R8"],
+  S035: ["A_背景:R7", "B_贡献:R4", "C_口径:R1", "D_归因边界:R2", "D_归因边界:R8"],
+  S036: ["A_背景:R7", "B_贡献:R4", "C_口径:R1", "D_归因边界:R8"],
+  S037: ["B_贡献:R4", "B_贡献:R10", "C_口径:R1", "C_口径:R5", "D_归因边界:R8"],
   S038: ["A_背景:R9", "C_口径:R5", "D_归因边界:R8"],
-  S039: ["A_背景:R9", "B_贡献:R10", "D_归因边界:R8"],
-  S040: ["A_背景:R9", "B_贡献:R10", "C_口径:R5"],
+  S039: ["A_背景:R9", "B_贡献:R4", "B_贡献:R10", "C_口径:R1", "C_口径:R5", "D_归因边界:R8"],
+  S040: ["A_背景:R9", "B_贡献:R4", "B_贡献:R10", "C_口径:R1", "C_口径:R5", "D_归因边界:R8"],
 };
 
 function keypointsOf(sampleId) {
@@ -75,12 +75,28 @@ function keypointsOf(sampleId) {
   });
 }
 
+// 判官判命中用的规则简述：让判官知道每个标注点关注哪类薄弱环节。
+// R6 是形式约束不占标注，故不在此列。
+const RULE_ASK = {
+  R1: "数字必追口径：这个数怎么算、分母/基线/统计口径是什么",
+  R2: "结论必追归因：是不是别的因素导致的、怎么排除",
+  R3: "方法必追边界：换什么条件会失效",
+  R4: "团队项目必追贡献边界：哪部分是你做的、产物是什么",
+  R5: "缺失必追补齐：缺的实验条件/数据来源/对照/验证怎么补",
+  R7: "简单 baseline 对比：和最简单的方案比好多少",
+  R8: "仿真/模型验证：拿什么验证、和实测对不对得上",
+  R9: "范围/工作量：能不能做完、时间不够先砍哪块",
+  R10: "人工 vs 自动边界：哪些人操作、哪些系统自动",
+};
+
 // 三轮迭代之间模拟用户必须不变，否则指标变化说不清是谁带来的
 const FIXED_ANSWERS = [
   "这块我主要是按导师给的条件做的，具体数值记不太清。",
   "大概就是那个范围吧，我没专门统计过样本量。",
   "我觉得主要还是方案本身有效，其他因素影响不大。",
   "这部分是我做的，队友负责前面的数据采集。",
+  "这个细节我还没仔细想过，得回去翻一下记录。",
+  "目前就做到这个程度，更细的还没验证。",
 ];
 
 function parseArgs(argv) {
@@ -156,7 +172,7 @@ function validateSamples(samples) {
     if (!s.sampleId || ids.has(s.sampleId)) problems.push(`样本ID 缺失或重复：${s.sampleId}`);
     ids.add(s.sampleId);
     if (!s.material) problems.push(`${s.sampleId} 没有材料正文`);
-    if (s.keypoints.length < 3) problems.push(`${s.sampleId} 标注点只有 ${s.keypoints.length} 条（要求 3 条）`);
+    if (!keypointsOf(s.sampleId).length) problems.push(`${s.sampleId} 在 SAMPLE_KEYPOINTS 里没有标注`);
     if (/示例|勿用于正式/.test(s.note)) problems.push(`${s.sampleId} 是示例数据，不能用于正式评测`);
   });
   return problems;
@@ -188,7 +204,7 @@ async function callEval(api, sample, version) {
     type: sample.type,
     material: sample.material,
     promptVersion: version,
-    maxRounds: 4,
+    maxRounds: keypointsOf(sample.sampleId).length,
     answers: FIXED_ANSWERS,
   };
   let lastErr;
@@ -352,13 +368,13 @@ async function judge(sample, turns, env) {
   const base = (env.MODEL_BASE_URL || "https://api.deepseek.com/v1").replace(/\/$/, "");
   const model = env.JUDGE_MODEL_NAME || env.MODEL_NAME || "deepseek-chat";
   const kp = keypointsOf(sample.sampleId);
-  const kpText = (sample.keypoints || []).map((k, i) => `${i + 1}. ${k}`).join("\n");
+  const kpText = kp.map((k, i) => `${i + 1}. [${k.dim}] ${RULE_ASK[k.rule] || k.rule}`).join("\n");
   const turnText = turns.map((t, i) => `${i + 1}. ${t.question}`).join("\n");
   const prompt = [
-    "你是答辩追问的评分员。下面有【材料】【人工标注的三个追问点】【模型提出的四个问题】。",
+    `你是答辩追问的评分员。下面有【材料】【人工标注的 ${kp.length} 个追问点】【模型提出的 ${turns.length} 个问题】。`,
     "任务一：给每个问题独立打一个质量分（1-5）。标准：能否戳到材料里真实的薄弱处、是否具体可答、是否锚定原文，不看它是否命中标注。5=很戳人，3=还行，1=泛泛/复述/答非所问。",
-    "任务二：判断每个问题是否命中了某个标注点。判定标准：问的是同一处薄弱环节才算命中；只是擦了边、问了同一个话题但没问到要害，算不命中。输出命中的标注点编号（1/2/3），未命中输出 0。",
-    '只输出 JSON：{"quality":[5,4,3,4],"hits":[2,0,3,0]}，quality 是每个问题的 1-5 分，hits 是每个问题命中的标注点编号（1-based，0 表示未命中），两个数组长度都等于问题数，不要解释。',
+    `任务二：判断每个问题是否命中了某个标注点。判定标准：问的是同一处薄弱环节才算命中；只是擦了边、问了同一个话题但没问到要害，算不命中。输出命中的标注点编号（1-${kp.length}），未命中输出 0。`,
+    `只输出 JSON：{"quality":[...],"hits":[...]}，quality 是每个问题的 1-5 分，hits 是每个问题命中的标注点编号（1-based，0 表示未命中），两个数组长度都等于问题数（${turns.length}），不要解释。`,
     "",
     `【材料】\n${sample.material}`,
     `【人工标注】\n${kpText}`,
@@ -391,47 +407,45 @@ async function scoreRun(file) {
   const env = readEnvLocal();
   const records = lines.map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
 
-  let totalTurns = 0, dimHits = 0, ruleHits = 0, ruleHitsDenom = 0;
-  let quoted = 0, repeats = 0, judged = 0, totalQuality = 0, qualityTurns = 0;
+  let totalTurns = 0, quoted = 0, repeats = 0, judged = 0, totalQuality = 0, qualityTurns = 0;
+  let recallHits = 0, recallTotal = 0;
+  const dimHitSet = new Set(), dimTotalSet = new Set();
   const ruleCovered = new Map(); // rule -> Set("sampleId:kpIndex")
   const ruleTotal = new Map();   // rule -> 标注点总数（从 SAMPLE_KEYPOINTS）
   const scored = [];
 
   for (const sid of Object.keys(SAMPLE_KEYPOINTS)) {
-    for (const kp of keypointsOf(sid)) ruleTotal.set(kp.rule, (ruleTotal.get(kp.rule) || 0) + 1);
+    for (const kp of keypointsOf(sid)) {
+      ruleTotal.set(kp.rule, (ruleTotal.get(kp.rule) || 0) + 1);
+      dimTotalSet.add(`${sid}:${kp.dim}`);
+    }
   }
 
   for (const rec of records) {
     if (!rec.turns || rec.error) continue;
     const m = metricsOf(rec.turns);
     totalTurns += m.turns;
-    const seen = new Map();
+    quoted += m.quoted;
+    repeats += m.repeats;
     const kp = keypointsOf(rec.sampleId);
-    const dimSet = new Set(kp.map((k) => k.dim));
-    rec.turns.forEach((t) => {
-      const c = seen.get(t.dimension) ?? 0;
-      if (c >= 1) repeats++;
-      seen.set(t.dimension, c + 1);
-      if (typeof t.quote === "string" && t.quote.trim().length >= 2) quoted++;
-      t.dimHit = dimSet.has(t.dimension);
-      if (t.dimHit) dimHits++;
-    });
+    recallTotal += kp.length;
     if (rec.keypoints && rec.keypoints.length && kp.length) {
       try {
         const { hits, quality } = await judge(rec, rec.turns, env);
+        const hitSet = new Set();
         rec.turns.forEach((t, i) => {
           t.hit = hits[i]; // 标注点编号（1-based），0 = 未命中
           if (quality[i]) t.quality = quality[i];
-          // 分母 = 维度命中的轮次（排除省略维度的结构性 miss）；分子 = 判官看内容判的命中，不筛字段维度（字段有 ~6% 标错，会误杀好问题）
-          if (t.dimHit) ruleHitsDenom++;
           if (hits[i] >= 1) {
-            ruleHits++;
+            hitSet.add(hits[i]);
             const rule = kp[hits[i] - 1].rule;
             const key = `${rec.sampleId}:${hits[i] - 1}`;
             if (!ruleCovered.has(rule)) ruleCovered.set(rule, new Set());
             ruleCovered.get(rule).add(key);
           }
         });
+        recallHits += hitSet.size;
+        for (const h of hitSet) dimHitSet.add(`${rec.sampleId}:${kp[h - 1].dim}`);
         quality.forEach((q) => { if (q) { totalQuality += q; qualityTurns++; } });
         judged++;
       } catch (e) {
@@ -442,8 +456,8 @@ async function scoreRun(file) {
   }
 
   const version = scored[0]?.promptVersion || path.basename(file);
-  const dimRate = totalTurns ? dimHits / totalTurns : null;
-  const ruleRate = ruleHitsDenom ? ruleHits / ruleHitsDenom : null;
+  const recallRate = recallTotal ? recallHits / recallTotal : null;
+  const dimRate = dimTotalSet.size ? dimHitSet.size / dimTotalSet.size : null;
   const quality = qualityTurns ? (totalQuality / qualityTurns).toFixed(2) : "未判";
   const quoteRate = (quoted / Math.max(totalTurns, 1) * 100).toFixed(1);
   const repeatRate = (repeats / Math.max(totalTurns, 1) * 100).toFixed(1);
@@ -456,17 +470,17 @@ async function scoreRun(file) {
 
   const md = file.replace(/\.jsonl$/, "-打分.md");
   fs.writeFileSync(md, [
-    `# ${version} 打分结果（口径 v2：维度覆盖主指标 + 规则命中诊断）`,
+    `# ${version} 打分结果（口径 v3：召回率 + 维度覆盖 + 追问质量）`,
     "",
-    `样本 ${scored.length} 条 · 判官覆盖 ${judged} 条 · 轮次 ${totalTurns} 条`,
+    `样本 ${scored.length} 条 · 判官覆盖 ${judged} 条 · 标注点 ${recallTotal} 条 · 轮次 ${totalTurns} 条`,
     "",
-    "| 版本 | 维度覆盖 | 规则命中(诊断) | 追问质量 | 引用率 | 重复率 | 可操作性 |",
+    "| 版本 | 召回率 | 维度覆盖 | 追问质量 | 引用率 | 重复率 | 可操作性 |",
     "|---|---|---|---|---|---|---|",
-    `| ${version} | ${dimRate === null ? "未判" : (dimRate * 100).toFixed(1) + "%"} | ${ruleRate === null ? "未判" : (ruleRate * 100).toFixed(1) + "%"} | ${quality} | ${quoteRate}% | ${repeatRate}% | 三人盲评 |`,
+    `| ${version} | ${recallRate === null ? "未判" : (recallRate * 100).toFixed(1) + "%"} | ${dimRate === null ? "未判" : (dimRate * 100).toFixed(1) + "%"} | ${quality} | ${quoteRate}% | ${repeatRate}% | 三人盲评 |`,
     "",
     "把上面这行粘进 `04-evals/指标对比.md`。",
     "",
-    "## 分规则诊断（规则级命中率只作诊断：发现哪个规则系统性漏问）",
+    "## 分规则诊断（规则级覆盖只作诊断：发现哪个规则系统性漏问）",
     "",
     "| 规则 | 被覆盖标注点 |",
     "|---|---|",
@@ -474,7 +488,7 @@ async function scoreRun(file) {
   ].join("\n") + "\n");
   fs.writeFileSync(file, scored.map((r) => JSON.stringify(r)).join("\n") + "\n");
 
-  console.log(`| ${version} | ${dimRate === null ? "未判" : (dimRate * 100).toFixed(1) + "%"} | ${ruleRate === null ? "未判" : (ruleRate * 100).toFixed(1) + "%"} | ${quality} | ${quoteRate}% | ${repeatRate}% | 三人盲评 |`);
+  console.log(`| ${version} | ${recallRate === null ? "未判" : (recallRate * 100).toFixed(1) + "%"} | ${dimRate === null ? "未判" : (dimRate * 100).toFixed(1) + "%"} | ${quality} | ${quoteRate}% | ${repeatRate}% | 三人盲评 |`);
   console.log(`分规则诊断：${[...ruleTotal.keys()].sort().map((r) => `${r} ${ruleCovered.get(r)?.size || 0}/${ruleTotal.get(r)}`).join("，")}`);
   console.log(`明细已写回 ${path.relative(ROOT, file)}，摘要 ${path.relative(ROOT, md)}`);
 }
