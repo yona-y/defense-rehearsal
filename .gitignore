@@ -24,6 +24,10 @@ Thumbs.db
 # 访谈录音与原始素材，体积大且含他人隐私，不进仓库
 06-assets/audio/
 
+# 岗位 JD 截图与访谈原始转写：含在投公司信息/受访者隐私，不进公开仓库
+01-jd/
+02-interview/raw/
+
 # Playwright MCP 测试产物（截图/snapshot/console log）
 .playwright-mcp/
 
